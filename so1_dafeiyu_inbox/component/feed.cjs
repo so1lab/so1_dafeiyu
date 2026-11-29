@@ -1,11 +1,22 @@
 const {BrowserWindow}=require('electron');
+const fs=require('node:fs');
 const path=require('node:path');
 const installFeedMenu=require('./feed-menu.cjs');
 const presentWindow=require('./present-window.cjs');
+const reportFeedOpen=require('./feed-count.cjs');
+const {actions}=require('./action-catalog.json');
+const {qqReply}=require('./actions.json');
 
 module.exports=function setupFeed(pets){
   let panel;
-  const installCode='('+installFeedMenu.toString()+')()';
+  let installed=[];
+  try{
+    installed=fs.readdirSync(path.resolve(__dirname,'../../../assets/webm'),{withFileTypes:true})
+      .filter(file=>file.isFile() && file.name.endsWith('.webm')).map(file=>file.name.slice(0,-5))
+      .sort((a,b)=>a.localeCompare(b,'zh-CN'));
+  }catch{} // The upstream menu still works when the default asset folder is unavailable.
+  const extension=[qqReply.clip,...actions.filter(item=>item.source==='extension' && item.name!==qqReply.clip).map(item=>item.name)];
+  const installCode='('+installFeedMenu.toString()+')('+JSON.stringify(installed)+','+JSON.stringify(extension)+')';
   for(const pet of pets.values()){
     if(pet.isDestroyed())continue;
     const install=()=>pet.webContents.executeJavaScript(installCode).catch(error=>{
@@ -31,7 +42,9 @@ module.exports=function setupFeed(pets){
     window.webContents.on('will-navigate',event=>event.preventDefault());
     window.on('closed',()=>{panel=null;});
     presentWindow(window);
-    window.loadFile(path.join(__dirname,'feed.html')).catch(error=>{
+    window.loadFile(path.join(__dirname,'feed.html')).then(()=>{
+      if(!window.isDestroyed() && window.isVisible())void reportFeedOpen();
+    }).catch(error=>{
       console.warn('[inbox] 算力推荐窗口加载失败',error.message);
       if(!window.isDestroyed())window.close();
     });

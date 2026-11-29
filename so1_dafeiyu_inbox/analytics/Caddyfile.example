@@ -1,0 +1,32 @@
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+	default_sni {$SO1_FEED_HOST}
+	servers {
+		protocols h1 h2
+	}
+}
+
+https://{$SO1_FEED_HOST} {
+	tls {
+		issuer acme {
+			dir https://acme-v02.api.letsencrypt.org/directory
+			profile shortlived
+			disable_http_challenge
+		}
+	}
+	@event {
+		method POST
+		path /v1/events/feed-open
+	}
+	handle @event {
+		reverse_proxy 127.0.0.1:18762 {
+			header_up -X-Forwarded-For
+			header_up -Cookie
+		}
+	}
+	handle {
+		respond 404
+	}
+}
