@@ -127,6 +127,7 @@
     {"name":"小小魔法-开合","source":"extension","bindings":["inbox"],"dialogue":"task","scene":"文件夹真实打开或关闭前配套施法"},
     {"name":"轻轻丢文件-交接","source":"extension","bindings":["inbox"],"dialogue":"task","scene":"到目标文件夹旁播放投放演出"},
     {"name":"收好啦等夸","source":"extension","bindings":["inbox"],"dialogue":"task","scene":"成功送件并归位后播放"},
+    {"name":"回复QQ消息","source":"extension","bindings":["qq-group","qq-private"],"dialogue":"task","scene":"察觉来信后掏手机，阅读、思考、轻点屏幕并收起"},
     {"name":"蹑手蹑脚走路-桌面靠近循环","source":"extension","bindings":["archive"],"dialogue":"task","scene":"旧版靠近步态，现保留作历史素材"}
   ]
 }

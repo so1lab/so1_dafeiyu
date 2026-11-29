@@ -96,6 +96,13 @@ def install_helper(opts):
     if opts.uninstall and dest.is_dir():
         for name in [p.name for p in SOURCE.iterdir() if p.is_file()] + ["runtime.json"]:
             (dest/name).unlink(missing_ok=True)
+        cache=dest/"__pycache__"
+        if cache.is_dir() and cache.resolve()==cache:
+            for item in cache.glob("*.pyc"):
+                if item.is_file():
+                    item.unlink()
+            if not any(cache.iterdir()):
+                cache.rmdir()
         if not any(dest.iterdir()):
             dest.rmdir()
     print("已卸载。" if opts.uninstall else "已安装，请重启桌面宠物。")
@@ -123,7 +130,30 @@ def install(opts):
     awareness_end = b"/* END fish experience support */\n"
     chat_plain = b"system: patch?.system ?? system,"
     chat_old = b"system: (patch?.system ?? system) + fishAwarenessContext(petId, text),"
-    chat_wired = b"system: (patch?.system ?? system) + fishContext,"
+    chat_previous = b"system: (patch?.system ?? system) + fishContext,"
+    chat_wired = chat_previous+b"\n\t\t\t\tquick: typeof options !== 'undefined' && options.silent === true,"
+    qq_start = b"\n/* BEGIN fish QQ group */"
+    qq_end = b"/* END fish QQ group */\n"
+    qq_anchor = b"\tconst balancePoll = createBalancePoll({"
+    legacy_qq = b"""
+// The paired QQ account uses the same memory lock, model and persona as desktop chat.
+const qqChatSymbol = Symbol.for('so1.dafeiyu.qq.private-chat');
+const qqChat = (text) => chatWithPet('main', text, undefined, { silent: true });
+ctx.effect(() => {
+	globalThis[qqChatSymbol] = qqChat;
+	return () => {
+		if (globalThis[qqChatSymbol] === qqChat) delete globalThis[qqChatSymbol];
+	};
+}, 'so1.dafeiyu.qq.private-chat');
+"""
+    silent_chat = (
+        (b"const chatWithPet = async (petId, text, image) => {",
+         b"const chatWithPet = async (petId, text, image, options = {}) => {"),
+        (b"const actions = found.conf.chatAnimationEnabled === true ?",
+         b"const actions = !options.silent && found.conf.chatAnimationEnabled === true ?"),
+        (b'if (generated.text !== "") state.writePet(petId, "say", {',
+         b'if (!options.silent && generated.text !== "") state.writePet(petId, "say", {'),
+    )
     call_plain = b"\t\t\tconst generated = await generateChat({"
     call_old = (b"\t\t\tconst fishContext = fishAwarenessContext(petId, text);\n"
                   b"\t\t\tconst generated = fishWantsFact(text) ? {ok:true,text:fishGroundedReply(petId,text,'')} : await generateChat({")
@@ -140,7 +170,14 @@ def install(opts):
         a = changed.index(awareness_start)
         b = changed.index(awareness_end,a)+len(awareness_end)
         changed = changed[:a]+changed[b:]
-    changed = changed.replace(chat_wired,chat_plain)
+    if qq_start in changed:
+        a = changed.index(qq_start)
+        b = changed.index(qq_end,a)+len(qq_end)
+        changed = changed[:a]+changed[b:]
+    changed = changed.replace(legacy_qq,b"")
+    for original_chat, silent in silent_chat:
+        changed = changed.replace(silent,original_chat)
+    changed = changed.replace(chat_wired,chat_plain).replace(chat_previous,chat_plain)
     changed = changed.replace(chat_old,chat_plain).replace(call_wired,call_plain).replace(call_context,call_plain).replace(call_previous,call_plain).replace(call_old,call_plain)
     changed = changed.replace(answer_wired,answer_plain)
     if start in changed:
@@ -159,6 +196,27 @@ def install(opts):
         if changed.count(call_plain)!=1:
             raise ValueError("当前宿主对话入口不兼容事实回执。")
         changed = changed.replace(call_plain,call_wired)
+        if changed.count(qq_anchor)==1 and all(changed.count(original_chat)==1 for original_chat, _ in silent_chat):
+            for original_chat, silent in silent_chat:
+                changed = changed.replace(original_chat,silent)
+            group_hook = b"""
+	const fishPrivateChatKey = Symbol.for('so1.dafeiyu.qq.private-chat');
+	const fishPrivateChat = text => chatWithPet('main', text, undefined, { silent: true });
+	const fishGroupChatKey = Symbol.for('so1.dafeiyu.qq.group-chat');
+	const fishGroupChat = (question, body, prompt) => {
+		const found = findPetInstance(readAllConfig(configPaths), 'main');
+		return found ? fishQuickQQGroup(ctx, found, question, body, prompt) : {ok:false};
+	};
+	ctx.effect(() => {
+		globalThis[fishPrivateChatKey] = fishPrivateChat;
+		globalThis[fishGroupChatKey] = fishGroupChat;
+		return () => {
+			if (globalThis[fishPrivateChatKey] === fishPrivateChat) delete globalThis[fishPrivateChatKey];
+			if (globalThis[fishGroupChatKey] === fishGroupChat) delete globalThis[fishGroupChatKey];
+		};
+	}, 'so1.dafeiyu.qq.chat');
+"""
+            changed = changed.replace(qq_anchor,qq_start+group_hook+qq_end+qq_anchor)
         changed = changed+awareness_start+b"\n"+(SOURCE/"awareness-support.js").read_bytes()+b"\n"+awareness_end
     if wired in original:
         atomic_write(main,original.replace(wired,plain))

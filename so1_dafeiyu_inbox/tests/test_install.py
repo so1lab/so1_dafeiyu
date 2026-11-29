@@ -97,6 +97,24 @@ const source={label:'本机手册',version:'1.0',document:'docs/配置.md',title
 await poll({acks:openRequests.map(row=>[row.id,row.kind==='knowledge'?{sections:[source]}:{entries:[]}])});
 assert.match((await fromKnowledge).system,/实例层优先于默认层.*不能执行/s);
 assert.match((await fromKnowledge).text,/本轮查阅.*docs\/配置\.md.*配置层级/s);
+const aboutProject=chat('main','你了解 so1_dafeiyu 吗','base',{});
+await new Promise(resolve=>setImmediate(resolve));
+const projectLookups=(await poll()).memoryRequests;
+assert(projectLookups.some(row=>row.kind==='knowledge'),'the project name itself triggers lookup');
+const githubSource={...source,url:'https://github.com/so1lab/so1_dafeiyu/blob/123abc/README.md'};
+await poll({acks:projectLookups.map(row=>[row.id,row.kind==='knowledge'?{sections:[githubSource]}:{entries:[]}])});
+assert.match((await aboutProject).system,/so1_dafeiyu 是守一维护的 dsh-pet 扩展项目/);
+assert.match((await aboutProject).text,/本轮查阅/);
+assert((await aboutProject).text.includes(githubSource.url));
+const modelCalls=calls();
+for(const question of ['如何让我的大肥鱼变的想你一样','怎么让我的大肥鱼变得像你一样？','我也想把我的桌宠装成和你一样']){
+  const setup=await chat('main',question,'base',{});
+  assert.match(setup.text,/先安装守一的 so1_dafeiyu 扩展组件/);
+  assert.match(setup.text,/install\.py.*重启 DSH/);
+  assert(setup.text.includes('https://github.com/so1lab/so1_dafeiyu'));
+}
+assert.equal(calls(),modelCalls,'the same-setup question uses the installed component facts');
+assert.equal((await chat('main','怎么让我的大肥鱼说话像你一样？','base',{})).text,'model reply');
 const userFile=process.argv[2],state={notices:0,writeSection(){this.notices++;}};
 const initial={customField:{kept:true},pets:[{id:'main',name:'鱼',whisperPrompt:'原有人设',position:{x:11}},
   {id:'other',whisperPrompt:'另一只的提示词'}]};

@@ -21,6 +21,7 @@ module.exports = function startLife({pets, data, config, save, host, warehouse})
   try{notebook=require('./pet-memory.cjs')(data);}
   catch(e){console.warn('[fish-memory] 本地记忆库不可用',e.message);}
   const knowledge=require('./knowledge.cjs')(data);
+  const qqReply=availableClips.includes(require('./actions.json').qqReply.clip)?require('./qq-reply.cjs')(acquireReply):null;
   const memoryAcks=new Map(),suggestions=new Map();
   let publishing=false,publishAgain=false;
   const petId=pet=>latest.get(pet)?.id || [...pets.entries()].find(([,p])=>p===pet)?.[0] || (pets.size===1?'main':null);
@@ -169,7 +170,7 @@ module.exports = function startLife({pets, data, config, save, host, warehouse})
     finally { running.delete(pet); }
   }
   function refresh() { for(const pet of pets.values()) void tick(pet); }
-  function acquire(pet,asBackground=false) {
+  function acquire(pet,asBackground=false,reason,keepIdle=false) {
     const targets=pet?[pet]:[...pets.values()], token=require('node:crypto').randomUUID();
     for(const p of targets) {
       if(p.isDestroyed())continue;
@@ -180,17 +181,33 @@ module.exports = function startLife({pets, data, config, save, host, warehouse})
       // 必须与接件指令在同一 webContents 顺序提交，不能等下一次两秒采样。
       p.webContents.executeJavaScript('('+taskGuard.toString()+')('+JSON.stringify('acquire')+','+JSON.stringify(token)+');'+
         "if(typeof sprites!=='undefined') sprites[0]?.fishLife?.hold("+
-        JSON.stringify(asBackground?'观察桌面新增文件':'用户任务接管身体')+"); undefined;").catch(()=>{});
+        JSON.stringify(reason || (asBackground?'观察桌面新增文件':'用户任务接管身体'))+','+JSON.stringify(keepIdle)+"); undefined;").catch(()=>{});
     }
     let released=false;
     return () => {
       if(released)return; released=true;
       for(const p of targets) {
         const set=holds.get(p);set?.delete(token);if(!set?.size)holds.delete(p);
-        if(!p.isDestroyed())p.webContents.executeJavaScript('('+taskGuard.toString()+')('+JSON.stringify('release')+','+JSON.stringify(token)+')').catch(()=>{});
+        const clearHeld=keepIdle && !set?.size?
+          "if(typeof sprites!=='undefined' && sprites[0]?.fishLife)sprites[0].fishLife.held=false;":'';
+        if(!p.isDestroyed())p.webContents.executeJavaScript(clearHeld+'('+taskGuard.toString()+')('+JSON.stringify('release')+','+JSON.stringify(token)+')').catch(()=>{});
       }
       refresh();
     };
+  }
+  function holdBackground(pet,cancel,reason,keepIdle=false){
+    const release=acquire(pet,true,reason,keepIdle),entry={cancel,visit:!keepIdle};background.set(pet,entry);
+    return ()=>{if(background.get(pet)===entry)background.delete(pet);release();};
+  }
+  function acquireReply(pet,cancel,priority=false){
+    if(disposed || suspended || config.lifeQuiet || pet.isDestroyed() || !pet.isVisible())return null;
+    const count=holds.get(pet)?.size || 0;
+    if(count){
+      const current=background.get(pet);
+      if(priority && count===1 && current?.visit)current.cancel();
+      return null;
+    }
+    return holdBackground(pet,cancel,'收到 QQ 回复回执',true);
   }
   function settings(patch) {
     if(typeof patch?.desktop==='boolean')desktop?.setEnabled(patch.desktop);
@@ -226,7 +243,7 @@ module.exports = function startLife({pets, data, config, save, host, warehouse})
         source:s.source,planning:s.planning,planner:planner.status(p)}))};
   }
   function dispose() {
-    if(disposed)return; disposed=true;clearInterval(timer);clearInterval(bridgeTimer);desktop?.dispose();persist();sensor?.kill();planner.dispose();
+    if(disposed)return; disposed=true;clearInterval(timer);clearInterval(bridgeTimer);stopQQWatch?.();desktop?.dispose();persist();sensor?.kill();planner.dispose();
     powerMonitor.removeListener('suspend',suspend); powerMonitor.removeListener('lock-screen',suspend);
     powerMonitor.removeListener('resume',resume); powerMonitor.removeListener('unlock-screen',resume);
     app.removeListener('before-quit',dispose); holds.clear(); latest.clear();
@@ -239,6 +256,7 @@ module.exports = function startLife({pets, data, config, save, host, warehouse})
   timer.unref(); app.once('before-quit',dispose); refresh();
   const bridgeTimer=setInterval(()=>void publish(),1250);
   bridgeTimer.unref();
+  const stopQQWatch=qqReply?.watch(data,()=>[...pets.values()].find(pet=>!pet.isDestroyed() && petId(pet)==='main'));
   void publish();
   const canBackground=(pet,stationary=false)=>!disposed && !holds.get(pet)?.size &&
     !!latest.get(pet)?.[stationary?'stationaryReady':'backgroundReady'];
@@ -308,7 +326,6 @@ module.exports = function startLife({pets, data, config, save, host, warehouse})
     attachDesktop:value=>desktop=value,
     acquireBackground(pet,cancel,stationary=false){
       if(!canBackground(pet,stationary))return null;
-      const release=acquire(pet,true),entry={cancel};background.set(pet,entry);
-      return ()=>{if(background.get(pet)===entry)background.delete(pet);release();};
+      return holdBackground(pet,cancel);
     }};
 };

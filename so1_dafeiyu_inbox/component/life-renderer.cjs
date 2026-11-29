@@ -97,13 +97,13 @@ module.exports = function lifePulse(createLife, env, saved, walk) {
         if(life.enabled)brain.interrupt(Date.now());
         const taskClips={'啊呜吞件':'receive','螃蟹走路-送件循环':'walk','轻轻丢文件-交接':'place','小小魔法-开合':'magic','收好啦等夸':'celebrate',
           '发现有文件':'discover_file','普通小跑-桌面靠近循环':'approach_file',
-          '偷偷看文件':'peek_file','一脸嫌弃':'disdain_file',
+          '偷偷看文件':'peek_file','一脸嫌弃':'disdain_file','回复QQ消息':'qq_reply',
           '待机呼吸休闲':'quiet','睡觉-开始':'nap','睡觉-循环':'nap','睡觉-起来':'wake'};
         const activity=s.fishDesktopVisitToken && args[0]===walk.clip?'approach_file':taskClips[args[0]] || 'external';
         // 待机与持锁的桌面观察是程序自己的动作，不应触发用户操作的等待时间。
         const desktopAction=s.fishDesktopVisitToken && ['discover_file','approach_file','peek_file','disdain_file'].includes(activity);
         const pointerMotion=life.pointer || s.dragState.active || s.throwRef!=null || s.posFollow!=null;
-        if(activity!=='quiet' && args[0]!==clips.quiet && !desktopAction && !pointerMotion)life.externalUntil=Date.now()+20000;
+        if(activity!=='quiet' && activity!=='qq_reply' && args[0]!==clips.quiet && !desktopAction && !pointerMotion)life.externalUntil=Date.now()+20000;
         request(activity,args[0],activity==='approach_file'?'靠近新增文件':taskClips[args[0]]?'宿主播放':String(args[0]).slice(0,80),'host');
       }
       return originalSwitch.apply(this,args);
@@ -184,9 +184,9 @@ module.exports = function lifePulse(createLife, env, saved, walk) {
         life.env.aiEnabled===false || !life.env.visible)return false;
       return brain.offerPlan(plan,Date.now(),plan.revision);
     };
-    life.hold=(reason='用户任务接管身体') => {
+    life.hold=(reason='用户任务接管身体',keepIdle=false) => {
       const owned=life.owns;if(owned)stop(reason,'先完成用户任务');life.held=true;brain.interrupt(Date.now());
-      if(owned) show(clips.quiet);
+      if(owned && !(keepIdle && s.anim===clips.quiet))show(clips.quiet);
     };
     life.start = (id,source='local') => {
       if(blocked()) return;

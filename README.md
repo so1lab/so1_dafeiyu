@@ -59,7 +59,7 @@
 
 组件版本 **0.19.6-test**；已在 **dsh-pet 0.4.7 / 0.4.9** 上验证接入。本项目需要先安装上游 dsh-pet，不是独立桌宠应用。
 
-[安装与完整使用说明](so1_dafeiyu_inbox/README.md) · [源码](so1_dafeiyu_inbox/component) · [测试](so1_dafeiyu_inbox/tests) · [代码许可](so1_dafeiyu_inbox/LICENSE)
+[安装与完整使用说明](so1_dafeiyu_inbox/README.md) · [QQ 接入](#接入-qq-私聊和群聊) · [交给智能体安装](#交给智能体安装) · [源码](so1_dafeiyu_inbox/component) · [测试](so1_dafeiyu_inbox/tests) · [代码许可](so1_dafeiyu_inbox/LICENSE)
 
 ## 现在能做什么
 
@@ -76,6 +76,7 @@
 | 连续经历 | 区分真实开始、暂停、完成与中断，记录用户操作，聊天和规划共享事实 |
 | 记忆舱 | 从右键「大肥鱼工具」打开星图，沿节点展开仓库目录、经历事件和知识库章节 |
 | 本地知识库 | 导入参考资料或个人介绍，对话按需检索并标注来源。原始资料和索引保存在本机 |
+| QQ 私聊与群聊 | 在 QQ 发消息让大肥鱼回复，桌面上同步演出掏手机、打字和收手机 |
 | 状态恢复 | 保存生活状态和用户放置位置，重启后恢复；离线期间不补播任务 |
 
 ## 开始使用
@@ -96,6 +97,45 @@ python .\install.py "$petPath"
 自定义安装位置可直接作为安装器参数。PDF 文本提取可选安装 `python -m pip install pypdf`；基础文本和常见 Office 文本读取使用标准库。安装器适配包含 `runtime/electron-helper` 的已解包插件目录。
 
 **收纳会真实移动文件。** 文件收纳只处理用户主动投放的文件。桌面观察测试默认关闭，开启后监视桌面一级目录的新增文件。DeepSeek 桌面台词需要单独开启，具体发送范围见下文。默认资料库位于 Windows“文档”下的“大肥鱼仓库”，已有自定义位置优先保留。
+
+## 接入 QQ 私聊和群聊
+
+需要 Windows 版 DeepSeek Harness（DSH）、同一 `desktop` 配置下正常运行的 dsh-pet、可对话的模型和 Python 3.10+。QQ 扩展安装器已适配 `@tencent-connect/dsh-qqbot@0.5.5`，桌面联动在 dsh-pet 0.4.9 上验证。
+
+1. 在 DSH 左侧打开 **插件 → 添加插件**，输入 `@tencent-connect/dsh-qqbot@0.5.5`，安装并启动。已有插件时先核对版本。
+2. 打开 DSH 左下角的 **设置 → QQ 机器人**，用手机 QQ 扫码连接。已有 QQ 机器人凭据时也可在 DSH 页面手动填入。绑定由手机 QQ 或 DSH 页面完成。
+3. 若要让**自己的 QQ 私聊**共用桌宠性格和记忆，在 QQ 机器人设置中选 **私聊白名单**，只保留你用于绑定的一个账号。名单使用机器人收到的 **OpenID**，页面需要补填时，可通过 QQ 插件的 `/bot-me` 获取。只用群聊时可跳过这步。
+4. 退出 DSH，在仓库的 `so1_dafeiyu_inbox` 目录运行下列命令。使用自定义配置目录时，把两个路径改成当前 DSH 实际加载的插件目录。
+
+```powershell
+$modules = Join-Path $env:USERPROFILE '.dsh\profiles\desktop\node_modules'
+$petPath = Join-Path $modules 'dsh-pet'
+$qqPath = Join-Path $modules '@tencent-connect\dsh-qqbot'
+Test-Path "$petPath\runtime\electron-helper\sprite\input.js"
+(Get-Content "$qqPath\package.json" -Raw | ConvertFrom-Json).version
+python .\install.py "$petPath"
+python .\install_qq_reply.py "$qqPath" --pair-owner
+```
+
+   确认前两项分别显示 `True` 和 `0.5.5` 后再运行安装器。只接群聊或使用普通 QQ 插件会话时，最后一行省去 `--pair-owner`。
+
+5. 重启 **DSH 应用本身**，在 QQ 机器人设置中确认已连接。先发一句普通私聊文字测试。群聊测试时，从 QQ 的群机器人入口添加机器人，再发一条 **@机器人** 的普通文字。保留群聊的 @ 触发设置可以避免机器人打断群友聊天。相关入口见[腾讯插件安装说明](https://github.com/tencent-connect/dsh-qqbot#安装)和 [QQ 机器人官方文档](https://bot.q.qq.com/wiki/)。
+
+| 场景 | 会发生什么 |
+| --- | --- |
+| 绑定账号私聊 | 共用桌面大肥鱼的对话性格与本地上下文。连发时逐条处理，已排队的回复可以直接发送 |
+| 群里 @ 大肥鱼 | 普通文字走短答，可查公开项目资料。明确要求联网、打开链接或处理附件时，先确认收到，再交给群聊智能体 |
+| 桌面动画 | 动作全长约 8 秒。大肥鱼点屏幕时发出正式答复，随后收起手机。桌宠忙碌或不可见时，文字仍可发出 |
+
+私聊接入会让指定账号通过 QQ 访问桌面大肥鱼的对话上下文。建议只给自己的账号使用单人白名单。普通群聊短答读取公开项目资料。群聊智能体能使用哪些工具，取决于 DSH 给该会话配置的权限。AppSecret、扫码信息、私聊记录和本地记忆资料请留在自己的设备上。
+
+### 交给智能体安装
+
+可以把下面这段和本仓库链接一起发给能操作 Windows 的智能体。
+
+> 请按本 README 的「接入 QQ 私聊和群聊」为当前 Windows 用户配置 so1_dafeiyu。先确认 DSH 使用的 profile、dsh-pet 和腾讯 QQ 插件的实际安装位置及版本。使用同一 profile，按文档顺序运行两个安装器；我要求自己的 QQ 账号共用桌面记忆时，才加 `--pair-owner`，并确认私聊为单人白名单。扫码或输入 AppSecret 的步骤交给我在 DSH 页面完成。安装后重启 DSH，核对插件显示已连接、桌宠运行正常，并报告真实私聊或群聊是否已测试。保持现有设置、记录和本地知识库，安装输出中省略凭据。
+
+如果能聊天但看不到动作，先确认桌宠正在显示，且两个插件都来自同一 profile。`install_qq_reply.py` 会校验 QQ 插件版本和接入点。升级或重新安装上游插件后，要重新运行对应安装器并重启 DSH。
 
 ## 与 dsh、dsh-pet、DeepSeek 配合
 

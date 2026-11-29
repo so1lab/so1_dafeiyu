@@ -66,6 +66,11 @@
   "idle": {
     "clip": "待机呼吸休闲"
   },
+  "qqReply": {
+    "clip": "回复QQ消息",
+    "sendAtSeconds": 6.583,
+    "timeoutMs": 9600
+  },
   "celebrate": {
     "clip": "收好啦等夸",
     "timeoutMs": 5500
