@@ -43,4 +43,22 @@ menu.onAction(previews[0]);
 assert.equal(delivered.filter(x=>x==='回复QQ消息').length,1);
 context.sprites[0].assetRoot='custom';
 assert.equal(context.S.mountContextMenu({tree:root}).tree[5],root[3]);
+const tidyContext=vm.createContext({
+  S:{mountContextMenu:options=>options},sprites:[{assetRoot:'main',closeMenu(){}}],window:sender,
+});
+vm.runInContext('('+install.toString()+')([],[],true)',tidyContext);
+const tidyMenu=()=>tidyContext.S.mountContextMenu({tree:root,onAction:()=>{}});
+let tidy=tidyMenu();
+const desktopTools=menu=>menu.tree.find(node=>node.label==='大肥鱼工具').children;
+assert.equal(tidy.tree.some(node=>node.label==='规整桌面图标'),false);
+tidy.onAction(desktopTools(tidy).find(node=>node.label==='规整桌面图标'));
+assert.equal(delivered.at(-1),'fish-tidy-preview');
+sender.fishTidyState={active:true,canUndo:true};
+tidy=tidyMenu();
+tidy.onAction(desktopTools(tidy).find(node=>node.label==='停止桌面整理'));
+assert.equal(delivered.at(-1),'fish-tidy-stop');
+sender.fishTidyState.active=false;
+tidy=tidyMenu();
+tidy.onAction(tidy.tree.find(node=>node.label==='大肥鱼工具').children.at(-1));
+assert.equal(delivered.at(-1),'fish-tidy-undo');
 console.log('PASS feed: native menu insertion, idempotence and action dispatch');

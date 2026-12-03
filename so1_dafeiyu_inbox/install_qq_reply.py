@@ -91,11 +91,18 @@ def patch_inbound(text, pair_owner=False):
                             '        const hasReply = Boolean(reply?.ok && reply.text?.trim());')
         text = replace_once(text, "        logger.info(reply?.ok ? '大肥鱼私聊回复已送达' : '大肥鱼私聊未生成回复');",
                             "        logger.info(`[fish-qq-owner] ${hasReply ? 'sent' : 'fallback'} modelMs=${generated-started} totalMs=${Date.now()-started} queued=${!!mwState.fishOwnerQueued}`);")
+        tidy = """        if (isDesktopTidyCommand(config, msg)) {
+            await replyToDesktopTidy(bot, replyTarget, logger);
+            return;
+        }
+"""
+        text = replace_once(text, '        const started = Date.now();', tidy+'        const started = Date.now();')
+    text = text.replace('import { beginQQReply, isPairedOwner, needsFullGroupAgent, sendReplyAtAnimationTap, sendQuickGroupReply } from "./so1-qq-group-delivery.mjs";\n', '')
     for old in ('beginQQReply','beginQQReply, qqReplyReceipt','beginQQReply, waitForOwnerReplyAnimation',
                 'beginQQReply, isPairedOwner, waitForOwnerReplyAnimation'):
         text = text.replace('import { '+old+' } from "./so1-qq-group-delivery.mjs";\n', '')
     text = replace_once(text, 'import { createUserMessage }',
-                        'import { beginQQReply, isPairedOwner, needsFullGroupAgent, sendReplyAtAnimationTap, sendQuickGroupReply } from "./so1-qq-group-delivery.mjs";\nimport { createUserMessage }')
+                        'import { beginQQReply, isDesktopTidyCommand, isPairedOwner, needsFullGroupAgent, replyToDesktopTidy, sendReplyAtAnimationTap, sendQuickGroupReply } from "./so1-qq-group-delivery.mjs";\nimport { createUserMessage }')
     session = '    // ── 获取或创建会话 ──'
     group = """    if (scope === 'group') {
         const quickChat = globalThis[Symbol.for('so1.dafeiyu.qq.group-chat')];

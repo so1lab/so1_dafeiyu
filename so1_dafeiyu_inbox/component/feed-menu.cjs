@@ -1,5 +1,5 @@
 // Run inside the dsh-pet desktop renderer, preserving its native menu and focus handling.
-module.exports=function installFeedMenu(installed=[],extension=[]){
+module.exports=function installFeedMenu(installed=[],extension=[],desktopTidy=false){
   const shared=typeof S!=='undefined'?S:null;
   if(!shared || typeof shared.mountContextMenu!=='function' || shared.fishFeedMenuInstalled)return;
   const mount=shared.mountContextMenu;
@@ -9,7 +9,12 @@ module.exports=function installFeedMenu(installed=[],extension=[]){
     {label:'记忆星图',action:'fish-memory-cabin'},
     {label:'生活设置',action:'fish-life-settings'}
   ]};
-  const actions=new Set([feed.action,...tools.children.map(item=>item.action)]);
+  const tidy={label:'规整桌面图标',action:'fish-tidy-preview'};
+  const types={label:'查看图标类型',action:'fish-tidy-types'};
+  const grouped={label:'按类型整理桌面',action:'fish-tidy-grouped'};
+  const undo={label:'撤销桌面整理',action:'fish-tidy-undo'};
+  const stop={label:'停止桌面整理',action:'fish-tidy-stop'};
+  const actions=new Set([feed.action,...tools.children.map(item=>item.action),tidy.action,types.action,grouped.action,undo.action,stop.action]);
   const custom=new Set(extension);
   const local=new Set(installed);
   function addPreviews(tree){
@@ -41,6 +46,11 @@ module.exports=function installFeedMenu(installed=[],extension=[]){
     tree.splice(tree.findIndex(item=>item.action==='open-site')+1,0,feed);
     const chat=tree.findIndex(item=>item.action==='chat');
     tree.splice(chat<0?tree.indexOf(feed)+1:chat+1,0,tools);
+    if(desktopTidy && typeof sprites!=='undefined' && sprites[0]?.assetRoot==='main'){
+      const state=window.fishTidyState;
+      const desktopActions=state?.active?[stop]:[tidy,types,grouped,...(state?.canUndo?[undo]:[])];
+      tree[tree.indexOf(tools)]={...tools,children:[...tools.children,...desktopActions]};
+    }
     addPreviews(tree);
     return mount.call(this,{...options,tree,onAction(leaf){
       if(leaf?.fishPreview){

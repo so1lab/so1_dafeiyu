@@ -7,7 +7,50 @@ const player=require('../component/qq-reply.cjs');
 const {sendAtSeconds}=require('../component/actions.json').qqReply;
 
 async function main(){
-  const {beginQQReply,qqReplyReceipt}=await import('../component/qq-group-delivery.mjs');
+  const {beginQQReply,qqReplyReceipt,isDesktopTidyCommand,replyToDesktopTidy}=await import('../component/qq-group-delivery.mjs');
+  const config={access:{c2cMode:'allowlist',c2cAllow:['owner']}};
+  const command={kind:'c2c',senderId:'owner',content:'大肥鱼，帮我规整桌面图标吧！'};
+  assert.equal(isDesktopTidyCommand(config,command),true);
+  assert.equal(isDesktopTidyCommand(config,{...command,kind:'group'}),false);
+  assert.equal(isDesktopTidyCommand(config,{...command,senderId:'guest'}),false);
+  assert.equal(isDesktopTidyCommand(config,{...command,content:'怎么使用「规整桌面图标」？'}),false);
+  assert.equal(isDesktopTidyCommand(config,{...command,attachments:[{}]}),false);
+  const desktopDir=fs.mkdtempSync(path.join(os.tmpdir(),'qq-tidy-test-'));
+  const statements=[];
+  let launches=0;
+  const close=require('../component/qq-desktop-command.cjs')(desktopDir,report=>{
+    launches++;
+    report('done');
+    return 'accepted';
+  });
+  try{
+    const bot={async sendText(_target,line){statements.push(line);}};
+    const target={scope:'c2c',targetId:'owner',msgId:'command'};
+    const destination=path.join(desktopDir,'qq-tidy');
+    await new Promise(resolve=>setTimeout(resolve,5));
+    const replying=replyToDesktopTidy(bot,target,console,destination);
+    const receipt=path.join(desktopDir,'qq-owner-reply.json');
+    for(let i=0;i<30 && !fs.existsSync(receipt);i++)await new Promise(resolve=>setTimeout(resolve,20));
+    const {id,settle}=JSON.parse(fs.readFileSync(receipt,'utf8'));
+    assert.equal(settle,true);
+    assert.equal(statements.length,0);
+    fs.writeFileSync(path.join(desktopDir,'qq-owner-'+id+'.ack'),'send');
+    for(let i=0;i<30 && !statements.length;i++)await new Promise(resolve=>setTimeout(resolve,20));
+    assert.match(statements[0],/怎么又使唤我/);
+    assert.equal(launches,0,'desktop tidying must wait until the phone is put away');
+    fs.writeFileSync(path.join(desktopDir,'qq-owner-'+id+'.finished'),'finished');
+    await replying;
+    await replyToDesktopTidy(bot,target,console,destination);
+    for(let i=0;i<30 && statements.length<2;i++)await new Promise(resolve=>setTimeout(resolve,20));
+    assert.equal(launches,1);
+    assert.match(statements[0],/怎么又使唤我/);
+    assert.match(statements[1],/整好啦/);
+    await replyToDesktopTidy(bot,{...target,msgId:'offline'},console,path.join(desktopDir,'missing','qq-tidy'));
+    assert.match(statements[2],/还没上线/);
+  }finally{
+    close();
+    fs.rmSync(desktopDir,{recursive:true,force:true});
+  }
   const group={scope:'group',targetId:'test-target',msgId:'incoming'};
   const privateChat={...group,scope:'c2c'};
   const unsupported={...group,scope:'guild'};
@@ -87,7 +130,7 @@ async function main(){
     const ack=path.join(directory,'qq-owner-'+id+'.ack');
     s.fishLife={owns:true};
     s.anim='autonomous';
-    fs.writeFileSync(path.join(directory,'qq-owner-reply.json'),JSON.stringify({id,at,startBy:at+2000,expires:at+10000}));
+    fs.writeFileSync(path.join(directory,'qq-owner-reply.json'),JSON.stringify({id,at,startBy:at+2000,expires:at+10000,settle:true}));
     for(let i=0;i<25 && plays<4;i++)await new Promise(resolve=>setTimeout(resolve,30));
     assert.equal(plays,4,'the paired account can take priority over an autonomous action');
     const activeVideo=s.front===0?s.videoA:s.videoB;
@@ -101,7 +144,9 @@ async function main(){
     assert.equal(fs.readFileSync(ack,'utf8'),'send');
     assert.equal(activeVideo.ended,false,'the send acknowledgement precedes the end of playback');
     activeVideo.emit('ended');
-    await new Promise(resolve=>setImmediate(resolve));
+    const finished=path.join(directory,'qq-owner-'+id+'.finished');
+    for(let i=0;i<25 && !fs.existsSync(finished);i++)await new Promise(resolve=>setTimeout(resolve,30));
+    assert.equal(fs.readFileSync(finished,'utf8'),'finished');
     assert.equal(fs.readFileSync(ack,'utf8'),'send','completion does not issue another acknowledgement');
   }finally{stop();fs.rmSync(directory,{recursive:true,force:true});}
   console.log('PASS QQ private and group success cues, coalescing, foreground priority and playback teardown');

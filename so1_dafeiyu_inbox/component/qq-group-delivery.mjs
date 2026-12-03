@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const active=new Map();
@@ -10,11 +10,82 @@ const data=join(process.env.APPDATA || join(homedir(),'AppData','Roaming'),'dsh-
 let writes=Promise.resolve();
 let waitingForTap=false;
 const retryableRenameErrors=new Set(['EPERM','EBUSY','EACCES']);
+const desktopMessages=new Map();
+const desktopReplies={
+  accepted:'欸，怎么又使唤我？行吧，我去把你的桌面捋一捋。',
+  busy:'我两只手都占着呢。等我忙完再使唤，成吗？',
+  offline:'欸，我的桌面分身还没上线。先把大肥鱼叫出来。',
+  done:'整好啦。你负责把桌面弄乱，我负责显得很有用，是吧？',
+  already:'我看了一眼，已经挺整齐了。你这是想考察我有没有摸鱼？',
+  partial:'能挪的我先挪了，还有几格挤着呢。桌面可没长出第二层。',
+  stopped:'我停手了。已经挪过的图标，可以在桌面用「撤销桌面整理」。',
+  auto:'Windows 开着「自动排列图标」呢，它跟我抢活。先把那个关掉。',
+  covered:'桌面还被窗口挡着呢。我尾巴再长，也不能隔着窗户扫。把桌面露出来再喊我。',
+  failed:'欸，桌面这会儿没让我继续挪。看看本机的整理面板，已经挪过的也能撤销。',
+};
 
 export function isPairedOwner(config,msg){
   const access=config.access;
   return msg.kind==='c2c' && access?.c2cMode==='allowlist' &&
     access.c2cAllow?.length===1 && access.c2cAllow[0]===msg.senderId;
+}
+
+export function isDesktopTidyCommand(config,msg){
+  if(!isPairedOwner(config,msg) || msg.attachments?.length)return false;
+  const text=String(msg.content ?? '').normalize('NFKC').trim();
+  return /^(?:大肥鱼[\s,，:：]*)?(?:(?:请|帮我|麻烦你|给我)\s*)*(?:(?:按类型)?(?:规整|整理|收拾)(?:一下)?桌面(?:图标)?|把桌面(?:图标)?(?:规整|整理|收拾))(?:\s*一下)?[吧呗]?[\s。.!！~～]*$/u.test(text);
+}
+
+export async function replyToDesktopTidy(bot,target,logger,directory=join(data,'qq-tidy')){
+  const key=replyKey(target);
+  if(!key || target.scope!=='c2c')return;
+  const now=Date.now();
+  for(const [seen,until] of desktopMessages)if(until<=now)desktopMessages.delete(seen);
+  if(desktopMessages.has(key))return;
+  while(desktopMessages.size>=128)desktopMessages.delete(desktopMessages.keys().next().value);
+  desktopMessages.set(key,now+5*60000);
+
+  let replied=false;
+  const acknowledge=()=>{
+    replied=true;
+    return bot.sendText(target,desktopReplies.accepted);
+  };
+  try{await waitForReplyTap(acknowledge,true,dirname(directory));}
+  catch{logger.warn('[fish-qq-desktop] 整理确认发送失败');}
+
+  const at=Date.now(),id=randomUUID(),file=suffix=>join(directory,id+suffix);
+  const remove=async(...suffixes)=>Promise.all(suffixes.map(suffix=>unlink(file(suffix)).catch(()=>{})));
+  const read=async(suffix,until)=>{
+    while(Date.now()<until){
+      const value=await readFile(file(suffix),'utf8').catch(()=>null);
+      if(value && Object.hasOwn(desktopReplies,value))return value;
+      await delay(150);
+    }
+    return null;
+  };
+  let accepted;
+  try{
+    await writeFile(file('.tmp'),JSON.stringify({action:'tidy',at}),{flag:'wx'});
+    await rename(file('.tmp'),file('.request'));
+    accepted=await read('.ack',at+4400);
+  }catch{
+    accepted='offline';
+  }finally{
+    await remove('.tmp','.request','.ack');
+  }
+  if(accepted!=='accepted'){
+    await bot.sendText(target,desktopReplies[accepted] || desktopReplies.offline);
+    return;
+  }
+  async function sendResult(){
+    try{
+      const result=await read('.done',at+150000);
+      if(result)await bot.sendText(target,desktopReplies[result]);
+    }catch{logger.warn('[fish-qq-desktop] 整理结果发送失败');}
+    finally{await remove('.done');}
+  }
+  try{if(!replied)await acknowledge();}
+  finally{void sendResult();}
 }
 
 export function needsFullGroupAgent(msg,state){
@@ -60,12 +131,12 @@ export function beginQQReply(target){
   return ()=>{if(active.get(key)===turn)turn.until=Date.now()+30000;};
 }
 
-function writeCue(cue,name='qq-group-reply.json'){
+function writeCue(cue,name='qq-group-reply.json',directory=data){
   writes=writes.then(async()=>{
-    const staged=join(data,'qq-reply-'+cue.id+'.tmp');
+    const staged=join(directory,'qq-reply-'+cue.id+'.tmp');
     try{
       await writeFile(staged,JSON.stringify(cue),{flag:'wx'});
-      const destination=join(data,name);
+      const destination=join(directory,name);
       // Windows can briefly lock the last receipt while the helper reads it.
       for(let attempt=0;;attempt++){
         try{await rename(staged,destination);break;}
@@ -84,24 +155,31 @@ function writeCue(cue,name='qq-group-reply.json'){
 }
 
 // The desktop can perform one reply at a time. Concurrent replies can still leave on time.
-async function waitForReplyTap(){
+async function waitForReplyTap(onTap,settle=false,directory=data){
   if(waitingForTap)return;
   waitingForTap=true;
   const id=randomUUID(),at=Date.now(),startBy=at+2000,expires=at+12000;
-  const ack=join(data,'qq-owner-'+id+'.ack'),playing=join(data,'qq-owner-'+id+'.playing');
-  let started=false;
+  const ack=join(directory,'qq-owner-'+id+'.ack'),playing=join(directory,'qq-owner-'+id+'.playing');
+  const finished=join(directory,'qq-owner-'+id+'.finished');
+  let started=false,delivery;
   try{
-    if(!await writeCue({id,at,startBy,expires},'qq-owner-reply.json'))return;
+    if(!await writeCue({id,at,startBy,expires,...settle?{settle:true}:{}},'qq-owner-reply.json',directory))return;
     while(Date.now()<expires){
       const result=await readFile(ack,'utf8').catch(()=>null);
-      if(result==='send' || result==='done' || result==='cancelled' || result==='skipped')return;
+      if((result==='send' || result==='done') && onTap && !delivery){
+        delivery=Promise.resolve().then(onTap);
+        void delivery.catch(()=>{});
+      }
+      if(result==='done' || result==='cancelled' || result==='skipped' ||
+        (result==='send' && (!settle || await readFile(finished,'utf8').catch(()=>null))))return;
       if(!started)started=(await readFile(playing,'utf8').catch(()=>null))==='playing';
       if(!started && Date.now()>=startBy+800)return;
       await delay(75);
     }
   }finally{
-    await Promise.all([ack,playing].map(file=>unlink(file).catch(()=>{})));
+    await Promise.all([ack,playing,finished].map(file=>unlink(file).catch(()=>{})));
     waitingForTap=false;
+    await delivery;
   }
 }
 

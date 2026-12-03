@@ -57,6 +57,31 @@
     "releaseMs": 750,
     "flightMs": 350
   },
+  "desktopPush": {
+    "clip": "双手推箱子",
+    "approachMs": 583,
+    "repeatMs": 2292,
+    "contactMs": 2583,
+    "rate": 1.45
+  },
+  "desktopSweep": {
+    "clip": "尾巴一弹",
+    "approachMs": 300,
+    "contactMs": 1949,
+    "lookUpMs": 2349,
+    "lookDownMs": 2949,
+    "recoveryMs": 3349,
+    "flightMs": 690,
+    "contactPoint": [208, 299],
+    "rate": 1.4
+  },
+  "desktopScan": {
+    "clip": "呆毛雷达",
+    "lightMs": 416,
+    "observeMs": 1666,
+    "nodStartMs": 3417,
+    "revealMs": 3750
+  },
   "magic": {
     "clip": "小小魔法-开合",
     "releaseMs": 1800,

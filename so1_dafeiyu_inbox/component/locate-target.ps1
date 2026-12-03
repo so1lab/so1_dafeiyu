@@ -124,7 +124,7 @@ function FindExplorerItem {
 }
 function ShellDesktopPoint {
     try {
-        Add-Type -Path (Join-Path $PSScriptRoot 'desktop-shell.cs') -ReferencedAssemblies System.Core,Microsoft.CSharp
+        Add-Type -Path (Join-Path $PSScriptRoot 'desktop-shell.cs') -ReferencedAssemblies System.Core,Microsoft.CSharp,Accessibility
         $p=[FishDesktopShell]::Locate($folderPath)
         if(!$p){return}
         $hw=[intptr]$p.Hwnd

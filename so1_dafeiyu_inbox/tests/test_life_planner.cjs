@@ -84,6 +84,25 @@ async function main(){
   answer=await fn(deps,{method:'POST',rest:'desktop-dialogue',
     body:JSON.stringify({petId:pet.id,name:'活动排班.txt',excerpt:'周六值班'})});
   assert(answer.ok);
+  context.generateWith=async (_deps,_llm,selected,request)=>{
+    assert.equal(selected.provider,'deepseek-official');
+    assert.deepEqual(JSON.parse(request.instruction),{items:[{id:0,type:'file',name:'Example.xlsx'}]});
+    return {ok:true,text:'{"items":[{"id":0,"group":"表格"}]}'};
+  };
+  answer=await fn(deps,{method:'POST',rest:'desktop-icon-types',
+    body:JSON.stringify({items:[{id:0,type:'file',name:'Example.xlsx',file:'C:/private/hidden.xlsx'}]})});
+  assert(answer.ok);
+  context.generateWith=async (_deps,_llm,selected,request)=>{
+    assert.equal(selected.provider,'deepseek-official');
+    assert.deepEqual(JSON.parse(request.instruction),['Steam.lnk','Visual Studio Code.lnk']);
+    return {ok:true,text:'{"g":[5,1]}'};
+  };
+  answer=await fn(deps,{method:'POST',rest:'desktop-icon-types',body:JSON.stringify({compact:true,items:[
+    {id:0,type:'app',name:'Steam.lnk'},{id:1,type:'app',name:'Visual Studio Code.lnk'}]})});
+  assert.equal(answer.text,'{"g":[5,1]}');
+  answer=await fn(deps,{method:'POST',rest:'desktop-icon-types',
+    body:JSON.stringify({items:[{id:0,type:'system',name:'Recycle Bin'}]})});
+  assert.equal(answer.reason,'invalid-context');
   llm.stream=async function*(){throw Error('network');};
   answer=await fn(deps,{method:'POST',rest:'life-plan',body:'{}'});assert.equal(answer.reason,'model-request-failed');
   console.log('PASS planner: schema, candidate limits, cadence, async single-flight, stale rejection, timeout, fallback, stage execution and real host route');

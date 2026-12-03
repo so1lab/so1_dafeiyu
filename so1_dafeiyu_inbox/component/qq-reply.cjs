@@ -119,7 +119,8 @@ module.exports=function qqReplyPlayer(acquire){
       if(result!=='defer'){
         if(item.ack){
           if(pendingOwner===item)pendingOwner=null;
-          acknowledge(result==='done'?'done':'cancelled');
+          if(item.settle && acknowledged)item.ack('finished');
+          else acknowledge(result==='done'?'done':'cancelled');
         }else if(pending===item)pending=null;
       }
     }
@@ -145,7 +146,7 @@ module.exports=function qqReplyPlayer(acquire){
     const scan=()=>{
       readCue(legacy,accept);
       readCue(owner,cue=>acceptOwner(cue,result=>{
-        const suffix=result==='playing'?'.playing':'.ack';
+        const suffix=result==='playing'?'.playing':result==='finished'?'.finished':'.ack';
         if(Date.now()<cue.expires)void fs.promises.writeFile(path.join(directory,'qq-owner-'+cue.id+suffix),result).catch(()=>{});
       }));
       if(pending || pendingOwner)void tick(findPet());

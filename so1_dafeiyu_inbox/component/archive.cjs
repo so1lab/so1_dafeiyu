@@ -30,11 +30,11 @@ const evaluate=(pet,fn,...args)=>pet.webContents.executeJavaScript('('+fn.toStri
 function spriteGeometry(){
   const s=sprites[0],r=s.hit.getBoundingClientRect();
   if(!r.width || s.dragState.active)throw Error('桌宠正在拖动或尚未就绪');
-  return {x:r.x+r.width/2,y:r.y+r.height/2,w:r.width};
+  return {x:r.x+r.width/2,y:r.y+r.height/2,w:r.width,h:r.height};
 }
 async function geometry(pet){
   const r=await evaluate(pet,spriteGeometry),b=pet.getContentBounds(),z=pet.webContents.getZoomFactor();
-  return {x:b.x+r.x*z,y:b.y+r.y*z,w:r.w*z,z};
+  return {x:b.x+r.x*z,y:b.y+r.y*z,w:r.w*z,h:r.h*z,z};
 }
 function perform(clip,direction){
   const s=sprites[0];s.stopMove();s.stopThrow();
@@ -113,7 +113,8 @@ function throwCue(clip,releaseMs){
 // Advance from the visible video clock. A stalled frame cannot slide across the desktop.
 async function travel(dx,dy,direction,walk,stride,desktop=null){
   const s=sprites[0],distance=Math.hypot(dx,dy);
-  const desktopBlocked=()=>desktop && (s.fishDesktopVisitToken!==desktop.token ||
+  const tokenKey=desktop?.tokenKey || 'fishDesktopVisitToken';
+  const desktopBlocked=()=>desktop && (s[tokenKey]!==desktop.token ||
     s.frozen || s.sleeping || s.menuOpen || s.chatOpen || s.todoOpen || s.pet?.fixedEnabled ||
     s.fishLife?.env.suspended || s.fishLife?.env.fullscreen);
   if(desktopBlocked())throw Error('桌面观察被用户操作或环境变化中断');
@@ -130,7 +131,10 @@ async function travel(dx,dy,direction,walk,stride,desktop=null){
   };
   try {
     while(progress<distance){
-      await new Promise(requestAnimationFrame);
+      await new Promise(resolve=>{
+        const timer=setTimeout(()=>{cancelAnimationFrame(frame);resolve();},125);
+        const frame=requestAnimationFrame(()=>{clearTimeout(timer);resolve();});
+      });
       if(desktopBlocked())throw Error('桌面观察被用户操作或环境变化中断');
       if(s.moveToken!==token || s.dragState.active || s.anim!==walk.clip){
         if(s.moveToken===token && s.anim===walk.clip)(s.front===0?s.videoA:s.videoB).pause();
@@ -159,7 +163,7 @@ async function travel(dx,dy,direction,walk,stride,desktop=null){
   }finally{
     // 若视频尚在后台加载，也要用待机换源覆盖，避免取消后迟到的小跑画面。
     if(desktop && progress<distance && s.anim===walk.clip &&
-      (!s.fishDesktopVisitToken || s.fishDesktopVisitToken===desktop.token)){
+      (!s[tokenKey] || s[tokenKey]===desktop.token)){
       const suffix=encodeURIComponent(walk.clip)+'.webm';
       for(const video of [s.videoA,s.videoB])if(video?.src.endsWith(suffix))video.pause();
       if(s.moveToken===token)s.stopMove();
@@ -271,6 +275,7 @@ module.exports=async function archive(pet,groups,onArrive,allFiled=true,journey=
 
 // The warehouse is a shared waypoint even before the classifier knows the subfolder.
 module.exports.locate=locate;
+module.exports.motion={geometry,evaluate,travel,strideFor};
 // 发现动作不依赖桌面图标是否可见。这样即使文件暂时被窗口遮住，
 // 大肥鱼也会先对“新文件出现”作出反应，靠近和偷看则等待图标可见。
 module.exports.reactToFile=async function(pet,{token,alive=()=>true,episodeId=null,stationary=false}) {

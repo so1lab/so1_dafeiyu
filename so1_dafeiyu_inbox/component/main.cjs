@@ -76,8 +76,14 @@ module.exports = function startInbox(pets,host) {
     });
   }
   const senderPet=e=>[...pets.values()].find(p=>!p.isDestroyed() && p.webContents===e.sender && e.senderFrame===e.sender.mainFrame);
-  const showRecommendation=require('./feed.cjs')(pets);
+  const showRecommendation=require('./feed.cjs')(pets,process.platform==='win32');
   ipcMain.on('inbox:feed-recommendation',e=>{if(senderPet(e))showRecommendation();});
+  const tidy=require('./desktop-tidy.cjs')({data,life,pets,senderPet,host,
+    busy:pet=>pending>0 || walking.has(pet) || mouthHolds.has(pet),reduced:()=>config.reduced===true});
+  if(process.platform==='win32'){
+    const stopQQDesktop=require('./qq-desktop-command.cjs')(data,report=>tidy.fromQQ(pets.get('main'),report));
+    app.once('before-quit',stopQQDesktop);
+  }
   require('./memory-panel.cjs')({life,senderPet,warehouse:()=>runWorker({action:'warehouse_memory'},root())});
   require('./life-settings.cjs')({life,senderPet,pets,host});
   ipcMain.on('inbox:life-fact',(e,fact)=>{const pet=senderPet(e);if(pet)try{life.ingest(pet,fact);}catch(err){console.warn('[fish-life] 经历未能写盘',err.message);}});
@@ -85,6 +91,7 @@ module.exports = function startInbox(pets,host) {
     const pet=senderPet(e);
     if(!pet || walking.has(pet))return;
     if(!['ready','bite','leave'].includes(stage))return;
+    if(stage!=='leave')tidy.interrupt(pet);
     mouthHolds.get(pet)?.(); mouthHolds.delete(pet);
     if(stage!=='leave') {
       const release=life.acquire(pet), timeout=setTimeout(release,15000);
@@ -145,6 +152,7 @@ module.exports = function startInbox(pets,host) {
     return animationTail;
   }
   function queue(req,pet) {
+    tidy.interrupt(pet);
     const batchId=req.action==='drop'?require('node:crypto').randomUUID():null;
     if(req.action==='drop'){life.record(pet,'user.fed',{count:new Set(req.paths).size,batch:batchId});life.record(pet,'task.queued',{batch:batchId});}
     if(req.action==='undo')life.record(pet,'user.undo');

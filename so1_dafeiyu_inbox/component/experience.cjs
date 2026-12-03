@@ -1,11 +1,11 @@
 // 事实日志与生活状态分开：计划不是完成，文件归档也不等于送件演出完成。
 const fs=require('node:fs'),path=require('node:path');
 const names={quiet:'安静陪伴',observe:'观察',stretch:'伸展',play:'玩耍',stroll:'散步',rest:'休息',nap:'打盹',wake:'起床',
-  receive:'吞件',walk:'送件步行',place:'投放演出',magic:'施法',celebrate:'等夸',qq_reply:'回复 QQ 消息',external:'宿主动作',discover_file:'发现桌面新增文件',approach_file:'小跑靠近桌面文件',peek_file:'偷偷看桌面文件',disdain_file:'一脸嫌弃'};
+  receive:'吞件',walk:'送件步行',place:'投放演出',magic:'施法',celebrate:'等夸',qq_reply:'回复 QQ 消息',external:'宿主动作',discover_file:'发现桌面新增文件',approach_file:'小跑靠近桌面文件',peek_file:'偷偷看桌面文件',disdain_file:'一脸嫌弃',push_icon:'双手推箱子',sweep_icon:'尾巴一扫',scan_icons:'呆毛雷达'};
 const types=new Set(['activity.requested','activity.started','activity.completed','activity.interrupted','activity.failed','activity.phase','activity.paused',
   'user.pointer_down','user.clicked','user.dragged','user.file_hover','user.position_settled','user.opened_menu','user.opened_chat','user.opened_todo',
   'user.opened_warehouse','user.chatted','user.fed','user.corrected','user.undo','user.requested_resume','task.queued','task.started','task.file_filed','task.filed','task.failed',
-  'task.delivery_completed','task.delivery_interrupted','environment.locked','environment.resumed','system.started',
+  'task.delivery_completed','task.delivery_interrupted','task.desktop_tidy_completed','task.desktop_tidy_interrupted','environment.locked','environment.resumed','system.started',
   'desktop.detected','desktop.reacted','desktop.target','desktop.arrived','desktop.dialogue','desktop.stationary','desktop.cancelled']);
 const text=(value,n=100)=>typeof value==='string'?value.replace(/[\u0000-\u001f]/g,' ').slice(0,n):'';
 function describe(e) {
@@ -32,6 +32,8 @@ function describe(e) {
   if(e.type==='task.failed')return '文件处理未能全部完成';
   if(e.type==='task.delivery_completed')return '送件、回程与等夸演出已完成';
   if(e.type==='task.delivery_interrupted')return '送件演出未完成，已归档的文件不重复移动';
+  if(e.type==='task.desktop_tidy_completed')return '桌面图标整理完成，'+(d.count || 0)+' 项归位';
+  if(e.type==='task.desktop_tidy_interrupted')return '桌面图标整理已暂停，'+(d.count || 0)+' 项归位';
   if(e.type==='activity.requested')return '准备'+a+'，尚未确认开始';
   if(e.type==='activity.started')return '实际开始'+a;
   if(e.type==='activity.paused')return a+'暂时暂停：'+(d.reason || '播放暂停');

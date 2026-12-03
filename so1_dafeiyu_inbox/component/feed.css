@@ -1,14 +1,69 @@
-body { padding: 20px; }
-main { max-width: 370px; margin: auto; }
-header { margin-bottom: 15px; }
-p { margin: 0 0 8px; color: var(--muted); }
-strong { color: var(--accent); }
-figure {
-  margin: 14px 0 0; padding: 12px; background: var(--surface);
-  border: 1px solid var(--line); border-radius: var(--panel-radius); text-align: center;
+body { padding: 20px; background: #f1f5fb; }
+main { display: grid; gap: 13px; max-width: 540px; margin: auto; }
+p, h2 { margin: 0; }
+.fish-brand { padding: 0 2px 3px; }
+.fish-logo { width: 36px; height: 36px; flex-basis: 36px; background: #fff; }
+.offer {
+  padding: 21px 22px 18px;
+  color: #f4f8ff;
+  background: radial-gradient(ellipse at 95% 6%, #28558e, transparent 63%), #122a47;
+  border: 1px solid #254971;
+  border-radius: 16px;
 }
-.feed-qr { display: block; width: min(100%, 212px); height: auto; margin: auto; }
-figcaption { margin-top: 6px; color: var(--muted); font-size: 13px; }
-.ref { margin: 11px 0 0; text-align: center; }
-code { margin-left: 5px; color: var(--accent); font: 600 14px Consolas, monospace; }
-@media (max-height: 530px) { .feed-qr { width: min(100%, 165px); } }
+.offer h2 { font-size: 20px; line-height: 1.2; }
+.models { margin-top: 5px; color: #c3d6ef; font-size: 13px; }
+.saving {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 15px;
+  margin: 10px 0 11px;
+}
+.saving span { color: #dceaff; font-size: 13px; }
+.saving strong { font: 650 clamp(30px, 8vw, 41px)/1.1 "Segoe UI", sans-serif; letter-spacing: -.04em; }
+.trial { color: #c3d6ef; font-size: 12px; }
+.facts, .contact { background: var(--surface); border: 1px solid #d9e3ef; border-radius: 13px; }
+.facts { padding: 11px 15px; }
+.price-intro, .discount { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.price-intro { justify-content: space-between; color: #173b66; }
+.facts strong { font-size: 17px; line-height: 1.4; white-space: nowrap; }
+.facts small { font-size: 12px; font-weight: 500; }
+.discount { margin-top: 4px; color: var(--muted); font-size: 13px; }
+.range { white-space: nowrap; }
+.range b { color: #2457a5; font: 700 30px/1.15 "Segoe UI", sans-serif; letter-spacing: -.035em; }
+.price-note { color: var(--muted); font-size: 11px; }
+.contact { display: flex; align-items: center; gap: 16px; padding: 13px 17px; }
+.qr {
+  position: relative;
+  flex: 0 0 auto;
+  width: clamp(104px, 26vw, 135px);
+  aspect-ratio: 1;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #e0e9f4;
+  border-radius: 9px;
+  background: #fff;
+}
+/* Frame the original QR quiet zone without shrinking the code with its poster. */
+.qr img { position: absolute; width: 136.36%; height: auto; inset: -62.55% auto auto -18.18%; }
+.contact-text { min-width: 0; }
+.contact-text h2 { font-size: 16px; }
+.contact-text p { margin: 5px 0 12px; color: var(--muted); font-size: 12px; }
+code { color: #1b4679; font: 600 13px Consolas, monospace; white-space: nowrap; }
+.action {
+  display: inline-block;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #dcf0ff;
+  color: #123962;
+  font-weight: 650;
+  text-decoration: none;
+}
+.action:hover { background: #cce7ff; }
+@media (max-width: 405px) {
+  body { padding: 14px; }
+  .offer { padding: 16px; }
+  .saving { column-gap: 10px; }
+  .facts { padding-inline: 12px; }
+  .contact { gap: 12px; padding-inline: 12px; }
+}
