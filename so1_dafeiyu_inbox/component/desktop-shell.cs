@@ -47,9 +47,72 @@ public static class FishDesktopShell {
         [PreserveSig] int SelectItem(int index,uint flags);
         [PreserveSig] int SelectAndPositionItems(uint count,ref IntPtr items,ref Point points,uint flags);
     }
+    // Flatten IFolderView2's inherited slots for the CLR COM declaration.
+    [ComImport,Guid("1af3a467-214f-4298-908e-06b03e0b39f9"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface FolderViewFlags {
+        void GetCurrentViewMode();void SetCurrentViewMode();void GetFolder();void Item();void ItemCount();void Items();
+        void GetSelectionMarkedItem();void GetFocusedItem();void GetItemPosition();void GetSpacing();
+        void GetDefaultSpacing();void GetAutoArrange();void SelectItem();void SelectAndPositionItems();
+        void SetGroupBy();void GetGroupBy();void SetViewProperty();void GetViewProperty();
+        void SetTileViewProperties();void SetExtendedTileViewProperties();void SetText();
+        [PreserveSig] int SetCurrentFolderFlags(uint mask,uint flags);
+        [PreserveSig] int GetCurrentFolderFlags(out uint flags);
+    }
+    [ComImport,Guid("3cc974d2-b302-4d36-ad3e-06d93f695d3f"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface FolderViewOptions {
+        [PreserveSig] int SetFolderViewOptions(uint mask,uint flags);
+        [PreserveSig] int GetFolderViewOptions(out uint flags);
+    }
+    public sealed class Alignment {
+        public bool Snap,CustomPosition;
+    }
+    const uint SnapToGrid=4,CustomPosition=2;
+
+    public static Alignment DesktopAlignment(long expectedHwnd, bool change, bool snap, bool customPosition) {
+        return Open<Alignment>((view,hwnd,parent)=>{
+            if(expectedHwnd!=0 && expectedHwnd!=hwnd.ToInt64())
+                throw new InvalidOperationException("Desktop view changed");
+            var flags=(FolderViewFlags)view;
+            var options=(FolderViewOptions)view;
+            uint currentFlags,currentOptions;
+            Check(flags.GetCurrentFolderFlags(out currentFlags));
+            Check(options.GetFolderViewOptions(out currentOptions));
+            if(change) {
+                bool currentSnap=(currentFlags&SnapToGrid)!=0;
+                bool currentCustom=(currentOptions&CustomPosition)!=0;
+                try {
+                    if(currentSnap!=snap) {
+                        if(!currentCustom) {
+                            int enable=options.SetFolderViewOptions(CustomPosition,CustomPosition);
+                            if(enable<0 && enable!=unchecked((int)0x80004001))Check(enable);
+                        }
+                        int result=flags.SetCurrentFolderFlags(SnapToGrid,snap?SnapToGrid:0);
+                        if(result<0)throw new InvalidOperationException("SetCurrentFolderFlags failed: 0x"+result.ToString("X8"));
+                    }
+                    Check(options.GetFolderViewOptions(out currentOptions));
+                    if(((currentOptions&CustomPosition)!=0)!=customPosition)
+                        Check(options.SetFolderViewOptions(CustomPosition,customPosition?CustomPosition:0));
+                    Check(flags.GetCurrentFolderFlags(out currentFlags));
+                    Check(options.GetFolderViewOptions(out currentOptions));
+                    if(((currentFlags&SnapToGrid)!=0)!=snap || ((currentOptions&CustomPosition)!=0)!=customPosition)
+                        throw new InvalidOperationException("Desktop alignment did not apply");
+                }catch {
+                    // Best effort; the caller also persists the original settings before writing.
+                    options.SetFolderViewOptions(CustomPosition,CustomPosition);
+                    flags.SetCurrentFolderFlags(SnapToGrid,currentSnap?SnapToGrid:0);
+                    options.SetFolderViewOptions(CustomPosition,currentCustom?CustomPosition:0);
+                    throw;
+                }
+            }
+            return new Alignment {Snap=(currentFlags&SnapToGrid)!=0,CustomPosition=(currentOptions&CustomPosition)!=0};
+        });
+    }
+
     [DllImport("shell32")] static extern int SHGetIDListFromObject([MarshalAs(UnmanagedType.IUnknown)]object value,out IntPtr pidl);
     [DllImport("shell32")] static extern IntPtr ILCombine(IntPtr parent,IntPtr child);
     [DllImport("shell32")] static extern int SHGetNameFromIDList(IntPtr pidl,uint kind,out IntPtr name);
+    [DllImport("shell32")] static extern void SHChangeNotify(
+        int eventId,uint flags,[MarshalAs(UnmanagedType.LPWStr)]string item,IntPtr other);
     [DllImport("user32")] static extern bool ClientToScreen(IntPtr hwnd,ref Point point);
     [DllImport("user32")] static extern bool IsWindowVisible(IntPtr hwnd);
     [DllImport("user32")] static extern IntPtr GetForegroundWindow();
@@ -134,22 +197,22 @@ public static class FishDesktopShell {
         });
     }
 
-    static bool IsDesktopForeground(IntPtr hwnd,long pet,long panel) {
+    static bool IsDesktopForeground(IntPtr hwnd,long pet,long panel,long[] petWindows) {
         IntPtr fg=GetAncestor(GetForegroundWindow(),2);
-        if(fg==IntPtr.Zero || fg==GetAncestor(hwnd,2) || fg.ToInt64()==pet || fg.ToInt64()==panel)return true;
+        if(fg==IntPtr.Zero || fg==GetAncestor(hwnd,2) || fg.ToInt64()==pet || fg.ToInt64()==panel || PetWindow(fg,petWindows))return true;
         var name=new System.Text.StringBuilder(64);
         GetClassName(fg,name,name.Capacity);
         return name.ToString()=="Progman" || name.ToString()=="WorkerW";
     }
 
-    static Layout Read(FolderView view,IntPtr hwnd,IntPtr parent,long pet,long panel) {
+    static Layout Read(FolderView view,IntPtr hwnd,IntPtr parent,long pet,long panel,long[] petWindows) {
         Point origin=new Point(),spacing;
         if(!ClientToScreen(hwnd,ref origin))throw new InvalidOperationException("Desktop view unavailable");
         int auto=view.GetAutoArrange();Check(auto);
         // Some Shell views return S_FALSE for GetSpacing even when default spacing is available.
         if(view.GetSpacing(out spacing)!=0 || spacing.X<=0 || spacing.Y<=0)Check(view.GetDefaultSpacing(out spacing));
         var layout=new Layout {Hwnd=hwnd.ToInt64(),X=origin.X,Y=origin.Y,StepX=spacing.X,StepY=spacing.Y,
-            Auto=auto==0,Visible=IsWindowVisible(hwnd),Foreground=IsDesktopForeground(hwnd,pet,panel)};
+            Auto=auto==0,Visible=IsWindowVisible(hwnd),Foreground=IsDesktopForeground(hwnd,pet,panel,petWindows)};
         Enumerate(view,parent,(row,child)=>{layout.Icons.Add(row);return false;},true);
         return layout;
     }
@@ -190,29 +253,43 @@ public static class FishDesktopShell {
         finally {Release(accessible);}
     }
 
-    public static Layout Snapshot(long pet,long panel,bool previewGeometry) {
+    public static void NotifyDesktopUpdated(string desktop) {
+        // SHCNE_UPDATEDIR and SHCNF_PATHW | SHCNF_FLUSHNOWAIT.
+        SHChangeNotify(0x1000,0x2005,desktop,IntPtr.Zero);
+    }
+
+    public static Layout Snapshot(long pet,long panel,bool previewGeometry,long[] petWindows) {
         return Open<Layout>((view,hwnd,parent)=>{
-            Layout layout=Read(view,hwnd,parent,pet,panel);
+            Layout layout=Read(view,hwnd,parent,pet,panel,petWindows);
             if(previewGeometry)MeasureIcons(layout,hwnd);
             return layout;
         });
     }
 
-    static bool Uncovered(IntPtr hwnd,Layout layout,int x,int y,long pet,long panel,long overlay) {
+    static bool PetWindow(IntPtr hwnd,long[] petWindows) {
+        return petWindows!=null && Array.IndexOf(petWindows,hwnd.ToInt64())>=0;
+    }
+
+    static bool Uncovered(IntPtr hwnd,Layout layout,int x,int y,long pet,long panel,long overlay,long[] petWindows) {
         var point=new Point {X=layout.X+x+layout.StepX/2,Y=layout.Y+y+layout.StepY/3};
         var root=GetAncestor(WindowFromPoint(point),2);
-        return root==GetAncestor(hwnd,2) || root.ToInt64()==pet || root.ToInt64()==panel || root.ToInt64()==overlay;
+        return root==GetAncestor(hwnd,2) || root.ToInt64()==pet || root.ToInt64()==panel || root.ToInt64()==overlay || PetWindow(root,petWindows);
     }
 
     public static Layout Move(long expectedHwnd,int originX,int originY,int stepX,int stepY,
-        string file,string desktop,string commonDesktop,int x,int y,int toX,int toY,long pet,long panel,long overlay) {
+        string file,string desktop,string commonDesktop,int x,int y,int toX,int toY,long pet,long panel,long overlay,bool requireFreePosition,long[] petWindows) {
         return Open<Layout>((view,hwnd,parent)=>{
-            Layout layout=Read(view,hwnd,parent,pet,panel);
+            Layout layout=Read(view,hwnd,parent,pet,panel,petWindows);
             if(layout.Hwnd!=expectedHwnd || layout.X!=originX || layout.Y!=originY ||
                 layout.StepX!=stepX || layout.StepY!=stepY || layout.Auto)
                 throw new InvalidOperationException("Desktop grid changed");
             if(!layout.Visible || !layout.Foreground)
                 throw new InvalidOperationException("Desktop foreground changed");
+            if(requireFreePosition) {
+                uint flags;
+                Check(((FolderViewFlags)view).GetCurrentFolderFlags(out flags));
+                if((flags&SnapToGrid)!=0)throw new InvalidOperationException("Desktop grid changed");
+            }
             if(GetAsyncKeyState(1)<0 || GetAsyncKeyState(2)<0)
                 throw new InvalidOperationException("Mouse button is down");
             string folder=Path.GetDirectoryName(file);
@@ -223,7 +300,7 @@ public static class FishDesktopShell {
                 !(File.Exists(file) || Directory.Exists(file)) || (File.GetAttributes(file)&(FileAttributes.Hidden|FileAttributes.System|
                 FileAttributes.ReparsePoint|FileAttributes.Offline))!=0)
                 throw new InvalidOperationException("Item is outside the allowed desktop");
-            if(!Uncovered(hwnd,layout,x,y,pet,panel,overlay) || !Uncovered(hwnd,layout,toX,toY,pet,panel,overlay))
+            if(!Uncovered(hwnd,layout,x,y,pet,panel,overlay,petWindows) || !Uncovered(hwnd,layout,toX,toY,pet,panel,overlay,petWindows))
                 throw new InvalidOperationException("Desktop icon is obscured");
             foreach(Icon icon in layout.Icons) {
                 if(String.Equals(icon.Path,file,StringComparison.OrdinalIgnoreCase))continue;
@@ -245,7 +322,7 @@ public static class FishDesktopShell {
                 return true;
             },true);
             if(moved==null)throw new InvalidOperationException("Item is no longer visible");
-            if(!confirmed)return Read(view,hwnd,parent,pet,panel);
+            if(!confirmed)return Read(view,hwnd,parent,pet,panel,petWindows);
             // The caller journals this icon immediately and verifies the full layout once at the end.
             layout.Icons.Clear();
             layout.Icons.Add(moved);

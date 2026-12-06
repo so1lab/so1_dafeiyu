@@ -1,8 +1,9 @@
+const {isTemporary}=require('./desktop-whale-icons.cjs');
 // 第一层元数据观察：存量不触发，不读正文，不改文件。事件通知与定期核对互相补充。
 const fs=require('node:fs'),path=require('node:path');
 module.exports=function watchDesktop({roots,onFound,onError=()=>{},intervalMs=1000,stableMs=400,now=Date.now}) {
   const key=p=>process.platform==='win32'?path.resolve(p).toLowerCase():path.resolve(p);
-  const ignored=name=>name.startsWith('.') || /^(desktop\.ini|thumbs\.db)$/i.test(name) ||
+  const ignored=name=>isTemporary(name) || name.startsWith('.') || /^(desktop\.ini|thumbs\.db)$/i.test(name) ||
     /(?:\.tmp|\.temp|\.crdownload|\.part|\.partial|\.download|~)$/i.test(name) || name.startsWith('~$');
   let known=new Map(),pending=new Map(),retired=new Map(),baseline=false,scanning=false,closed=false;
   let confirmation=null;

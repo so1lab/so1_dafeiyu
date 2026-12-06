@@ -2,6 +2,7 @@ const {BrowserWindow,shell}=require('electron');
 const fs=require('node:fs');
 const path=require('node:path');
 const installFeedMenu=require('./feed-menu.cjs');
+const {installDesktopChatMischief,classifyMischiefChat}=require('./desktop-chat-mischief.cjs');
 const presentWindow=require('./present-window.cjs');
 const reportFeedOpen=require('./feed-count.cjs');
 const {actions}=require('./action-catalog.json');
@@ -18,9 +19,10 @@ module.exports=function setupFeed(pets,desktopTidy=false){
   }catch{} // The upstream menu still works when the default asset folder is unavailable.
   const extension=[qqReply.clip,...actions.filter(item=>item.source==='extension' && item.name!==qqReply.clip).map(item=>item.name)];
   const installCode='('+installFeedMenu.toString()+')('+JSON.stringify(installed)+','+JSON.stringify(extension)+','+desktopTidy+')';
+  const chatCode=desktopTidy?'\n;('+installDesktopChatMischief.toString()+')('+classifyMischiefChat.toString()+');':'';
   for(const pet of pets.values()){
     if(pet.isDestroyed())continue;
-    const install=()=>pet.webContents.executeJavaScript(installCode).catch(error=>{
+    const install=()=>pet.webContents.executeJavaScript(installCode+chatCode).catch(error=>{
       if(!pet.isDestroyed())console.warn('[inbox] 大肥鱼菜单加载失败',error.message);
     });
     pet.webContents.on('did-finish-load',install);

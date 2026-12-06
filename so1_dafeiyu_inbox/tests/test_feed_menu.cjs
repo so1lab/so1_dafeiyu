@@ -53,6 +53,8 @@ const desktopTools=menu=>menu.tree.find(node=>node.label==='大肥鱼工具').ch
 assert.equal(tidy.tree.some(node=>node.label==='规整桌面图标'),false);
 tidy.onAction(desktopTools(tidy).find(node=>node.label==='规整桌面图标'));
 assert.equal(delivered.at(-1),'fish-tidy-preview');
+tidy.onAction(desktopTools(tidy).find(node=>node.label==='坏心眼整理桌面'));
+assert.equal(delivered.at(-1),'fish-tidy-mischievous');
 sender.fishTidyState={active:true,canUndo:true};
 tidy=tidyMenu();
 tidy.onAction(desktopTools(tidy).find(node=>node.label==='停止桌面整理'));

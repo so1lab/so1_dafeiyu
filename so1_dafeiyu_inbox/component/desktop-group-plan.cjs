@@ -5,7 +5,20 @@ const {appOrder}=require('./desktop-icon-types.cjs');
 
 const order=['app','folder','file'];
 
-function arrangeByType(layout,area,appGroups){
+function distributeFillers(targets,cells,count,distance){
+  const selected=new Set();
+  const nearest=new Map(targets.map(n=>[n,Infinity]));
+  for(let i=0;i<count && nearest.size;i++){
+    let next;
+    for(const [n,gap] of nearest)if(next===undefined || gap>nearest.get(next))next=n;
+    selected.add(next);
+    nearest.delete(next);
+    for(const [n,gap] of nearest)nearest.set(n,Math.min(gap,distance(cells[n],cells[next])));
+  }
+  return selected;
+}
+
+function arrangeByType(layout,area,appGroups,shape,isFiller){
   const movable=icon=>icon.movable && order.includes(icon.type);
   const input={...layout,icons:layout.icons.map(icon=>movable(icon)?icon:{...icon,movable:false})};
   const groupOf=icon=>icon.type==='app' && appGroups?(appGroups.get(icon.id) || '其他'):icon.type;
@@ -14,7 +27,7 @@ function arrangeByType(layout,area,appGroups){
   const slots=cells.map((_,n)=>n)
     .filter(n=>![...(occupied.get(n) || [])].some(id=>!ids.has(id)))
     .sort((a,b)=>a%cols-b%cols || a-b);
-  const partitions=appGroups?[...appOrder,'folder','file']:order;
+  const partitions=shape?['whale']:appGroups?[...appOrder,'folder','file']:order;
   const column=n=>n%cols;
   const rank=n=>column(n)*height+Math.floor(n/cols);
   const bands=new Map();
@@ -24,8 +37,8 @@ function arrangeByType(layout,area,appGroups){
   for(const key of partitions){
     const appPurpose=appGroups && appOrder.includes(key)?key:undefined;
     const type=appPurpose?'app':key;
-    const group=candidates.filter(item=>groupOf(item.row)===key);
-    const targets=slots.slice(cursor,cursor+group.length);
+    const group=shape?candidates:candidates.filter(item=>groupOf(item.row)===key);
+    const targets=shape?shape({dx,dy,cols,height,slots,count:group.length}):slots.slice(cursor,cursor+group.length);
     cursor+=targets.length;
     if(targets.length){
       const lastRank=rank(targets.at(-1));
@@ -34,7 +47,7 @@ function arrangeByType(layout,area,appGroups){
     }
     // Fill the earliest usable squares, top to bottom then left to right.
     // The next group can start in the unused rows of the last column.
-    for(let i=0;i<targets.length;){
+    for(let i=0;!shape && i<targets.length;){
       const first=targets[i],col=column(first);
       let end=i+1;
       while(end<targets.length && column(targets[end])===col && targets[end]-targets[end-1]===cols)end++;
@@ -44,10 +57,12 @@ function arrangeByType(layout,area,appGroups){
       i=end;
     }
     const remaining=new Set(targets);
+    const fillers=isFiller?distributeFillers(targets,cells,group.filter(item=>isFiller(item.row.file)).length,distance):null;
+    const fits=(item,n)=>!fillers || fillers.has(n)===isFiller(item.row.file);
     const displaced=[];
     for(const item of group){
       const at=item.footprint.length===1?item.footprint[0]:-1;
-      if(remaining.has(at) && same(item.row,cells[at]) && occupied.get(at)?.size===1){
+      if(remaining.has(at) && fits(item,at) && same(item.row,cells[at]) && occupied.get(at)?.size===1){
         remaining.delete(at);
         goals.add(at);
         continue;
@@ -57,6 +72,7 @@ function arrangeByType(layout,area,appGroups){
     for(const item of displaced){
       let best;
       for(const n of remaining){
+        if(!fits(item,n))continue;
         if(best===undefined || distance(item.position,cells[n])<distance(item.position,cells[best]))best=n;
       }
       if(best!==undefined){item.target=best;remaining.delete(best);goals.add(best);}
@@ -112,7 +128,8 @@ function arrangeByType(layout,area,appGroups){
     return col<0 || col>=cols || r<0 || r>=height || place<band.first || place>band.last;
   });
   const notices=pinned.slice(0,10).map(({x,y,reason})=>({x,y,reason:reason || 'outside'}));
-  return {jobs,zones,steps:jobs.reduce((count,job)=>count+job.path.length,0),
+  if(shape)for(const n of goals)zones.push({type:'app',x:cells[n].x-dx*.16,y:cells[n].y+2,width:dx,height:dy*.84});
+  return {jobs,zones,...(shape?{targets:[...goals].map(n=>cells[n])}:{}),steps:jobs.reduce((count,job)=>count+job.path.length,0),
     total,eligible:candidates.length,skipped:plans.length-total,pinned:pinned.length,notices};
 }
 

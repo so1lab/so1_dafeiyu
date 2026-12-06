@@ -81,6 +81,13 @@ module.exports = function startInbox(pets,host) {
   const tidy=require('./desktop-tidy.cjs')({data,life,pets,senderPet,host,
     busy:pet=>pending>0 || walking.has(pet) || mouthHolds.has(pet),reduced:()=>config.reduced===true});
   if(process.platform==='win32'){
+    const {classifyMischiefChat}=require('./desktop-chat-mischief.cjs');
+    ipcMain.on('inbox:chat-mischief',(event,text)=>{
+      const pet=senderPet(event);
+      if(!pet || pet!==pets.get('main'))return;
+      const reaction=classifyMischiefChat(text);
+      if(reaction)tidy.fromChat(pet,reaction);
+    });
     const stopQQDesktop=require('./qq-desktop-command.cjs')(data,report=>tidy.fromQQ(pets.get('main'),report));
     app.once('before-quit',stopQQDesktop);
   }

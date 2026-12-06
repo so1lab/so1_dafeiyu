@@ -122,6 +122,15 @@ function Eligibility([string]$file, $running) {
     }
 }
 
+function CanMoveRunningShortcut([string]$file, $reason, $enabled) {
+    if (!$enabled -or $reason -ne 'active' -or !$file -or [IO.Path]::GetExtension($file) -ne '.lnk') {
+        return $false
+    }
+    # The shell changes the coordinates of the shortcut only, even when its
+    # target is open. Recycle eligibility deliberately continues to use 'ready'.
+    return (IconType $file) -eq 'app'
+}
+
 function RunningApps {
     $names = @{}
     $titles = [Collections.Generic.List[string]]::new()
@@ -145,25 +154,112 @@ function RunningApps {
     return @{ names=$names; titles=$titles; folders=$folders; commands=@{} }
 }
 
+function RecycleStamp($item) {
+    if ($item -is [IO.FileInfo] -and !($item.Attributes -band [IO.FileAttributes]'Hidden,System,ReparsePoint,Offline')) {
+        "$($item.CreationTimeUtc.Ticks):$($item.LastWriteTimeUtc.Ticks):$($item.Length)"
+    }
+}
+
+function RecycleEntries([string]$file) {
+    $parent = [IO.Path]::GetDirectoryName($file)
+    if ($parent -ne $desktop) { throw 'Item is outside the allowed desktop' }
+    $name = [IO.Path]::GetFileName($file)
+    $folder = $explorer.Namespace(10)
+    if (!$folder) { throw 'Windows Recycle Bin is unavailable' }
+    foreach ($item in $folder.Items()) {
+        if (!$item.IsFolder -and $item.ExtendedProperty('System.Recycle.DeletedFrom') -eq $parent -and
+            $item.ExtendedProperty('System.FileName') -eq $name -and $item.Path) {
+            $item
+        }
+    }
+}
+
+function WriteResponse($value) {
+    [Console]::WriteLine((ConvertTo-Json -InputObject @{ ok=$true; value=$value } -Depth 6 -Compress))
+}
+
 while ($null -ne ($line = [Console]::ReadLine())) {
     try {
         $req = ConvertFrom-Json -InputObject $line
-        $running = if (!$req.positionsOnly -or $req.op -eq 'move') { RunningApps }
+        if ($req.op -eq 'alignment') {
+            $state = [FishDesktopShell]::DesktopAlignment([long]$req.hwnd,[bool]$req.change,[bool]$req.snap,[bool]$req.customPosition)
+            WriteResponse @{ snap=$state.Snap; customPosition=$state.CustomPosition }
+            continue
+        }
+        if ($req.op -eq 'desktopUpdated') {
+            [FishDesktopShell]::NotifyDesktopUpdated($desktop)
+            WriteResponse @{ notified=$true }
+            continue
+        }
+        if ($req.op -in @('recycleEntries','recycleRestore')) {
+            $entries = @(RecycleEntries $req.file)
+            if ($req.op -eq 'recycleEntries') {
+                $original = Get-Item -LiteralPath $req.file -Force -ErrorAction SilentlyContinue
+                WriteResponse @{ ids=@($entries | ForEach-Object { [string]$_.Path }); stamp=(RecycleStamp $original) }
+                continue
+            }
+            $item = @($entries | Where-Object { $_.Path -eq $req.binId })
+            if ($item.Count -ne 1) { WriteResponse @{ status='missing' }; continue }
+            if (Test-Path -LiteralPath $req.file) { WriteResponse @{ status='conflict' }; continue }
+            $item[0].InvokeVerb('undelete')
+            $until = [DateTime]::UtcNow.AddMilliseconds(2500)
+            do {
+                if ([IO.File]::Exists($req.file)) { break }
+                Start-Sleep -Milliseconds 80
+            } while ([DateTime]::UtcNow -lt $until)
+            $restored = [IO.File]::Exists($req.file) -and
+                !(@(RecycleEntries $req.file | Where-Object { $_.Path -eq $req.binId }).Count)
+            WriteResponse @{ status=$(if ($restored) {'restored'} else {'pending'}) }
+            continue
+        }
+        if ($req.op -eq 'recycleCheck') {
+            if ([IO.Path]::GetDirectoryName($req.file) -ne $desktop) { throw 'Item is outside the allowed desktop' }
+            $view = [FishDesktopShell]::Snapshot([long]$req.pet,[long]$req.panel,$false,[long[]]$req.petWindows)
+            if ($view.Auto -or !$view.Visible -or !$view.Foreground -or $view.Hwnd -ne $req.layout.Hwnd -or
+                $view.X -ne $req.layout.X -or $view.Y -ne $req.layout.Y -or
+                $view.StepX -ne $req.layout.StepX -or $view.StepY -ne $req.layout.StepY) {
+                throw 'Desktop grid or foreground changed'
+            }
+            $source = @($view.Icons | Where-Object { $_.Path -eq $req.file -and $_.X -eq $req.from.x -and $_.Y -eq $req.from.y })
+            $bin = @($view.Icons | Where-Object { $_.Id -eq $req.bin.id -and $_.X -eq $req.bin.x -and $_.Y -eq $req.bin.y })
+            if ($source.Count -ne 1 -or $bin.Count -ne 1 -or (Eligibility $req.file (RunningApps)) -ne 'ready') {
+                throw 'Item is protected, in use or outside this task'
+            }
+            $item = Get-Item -LiteralPath $req.file -Force -ErrorAction SilentlyContinue
+            WriteResponse @{ stamp=(RecycleStamp $item) }
+            continue
+        }
+        $running = if ($req.op -eq 'move' -and $req.allowRunningShortcuts -and
+            [IO.Path]::GetFileName([string]$req.file) -match '^(\u9cb8\u5f62\u8865\u4f4d-[0-9a-f-]{36}|\u9cb8-[0-9a-f]{5})\.ico$') {
+            # Generated icons have no running application or Explorer folder.
+            # Eligibility still checks attributes and the file's exclusive lock.
+            @{ names=@{}; titles=@(); folders=@{}; commands=@{} }
+        } elseif (!$req.positionsOnly -or $req.op -eq 'move') { RunningApps }
         $pet = [long]$req.pet
         $panel = [long]$req.panel
         if ($req.op -eq 'move') {
-            if ((Eligibility $req.file $running) -ne 'ready') { throw 'Item is protected or currently in use' }
+            $reason = Eligibility $req.file $running
+            if ($reason -ne 'ready' -and !(CanMoveRunningShortcut $req.file $reason $req.allowRunningShortcuts)) {
+                throw 'Item is protected or currently in use'
+            }
             $layout = [FishDesktopShell]::Move($req.layout.Hwnd,$req.layout.X,$req.layout.Y,$req.layout.StepX,$req.layout.StepY,
-                $req.file,$desktop,$commonDesktop,$req.from.x,$req.from.y,$req.to.x,$req.to.y,$pet,$panel,[long]$req.overlay)
+                $req.file,$desktop,$commonDesktop,$req.from.x,$req.from.y,$req.to.x,$req.to.y,$pet,$panel,[long]$req.overlay,[bool]$req.requireFreePosition,[long[]]$req.petWindows)
         } elseif ($req.op -eq 'snapshot') {
-            $layout = [FishDesktopShell]::Snapshot($pet,$panel,[bool]$req.previewGeometry)
+            $layout = [FishDesktopShell]::Snapshot($pet,$panel,[bool]$req.previewGeometry,[long[]]$req.petWindows)
         } else { throw 'Unsupported operation' }
         $icons = @(
             foreach ($row in $layout.Icons) {
                 $type = if ($req.iconTypes -or $req.includeTypes) { IconType $row.Path }
                 $reason = if ($req.op -eq 'snapshot' -and !$req.positionsOnly -and (!$req.iconTypes -or $type -eq 'app')) { Eligibility $row.Path $running }
-                $result = @{ id=$row.Id; file=$row.Path; x=$row.X; y=$row.Y; movable=($reason -eq 'ready'); reason=$reason }
+                $canMove = $reason -eq 'ready' -or (CanMoveRunningShortcut $row.Path $reason $req.allowRunningShortcuts)
+                $result = @{ id=$row.Id; file=$row.Path; x=$row.X; y=$row.Y; movable=$canMove; reason=$reason }
                 if ($type) { $result.type = $type }
+                if ($req.recycleCandidates -and $reason -eq 'ready' -and $type -ne 'system' -and $row.Path -and
+                    [IO.Path]::GetDirectoryName($row.Path) -eq $desktop) {
+                    $item = Get-Item -LiteralPath $row.Path -Force -ErrorAction SilentlyContinue
+                    # Require the same personal desktop file at preview and at tail impact.
+                    $result.recycleStamp = RecycleStamp $item
+                }
                 if ($row.Bounds) { $result.bounds = @{x=$row.Bounds.X;y=$row.Bounds.Y;width=$row.Bounds.Width;height=$row.Bounds.Height} }
                 $result
             }
@@ -172,7 +268,7 @@ while ($null -ne ($line = [Console]::ReadLine())) {
             Hwnd=$layout.Hwnd; X=$layout.X; Y=$layout.Y; StepX=$layout.StepX; StepY=$layout.StepY
             auto=$layout.Auto; visible=$layout.Visible; foreground=$layout.Foreground; icons=$icons
         }
-        [Console]::WriteLine((ConvertTo-Json -InputObject @{ ok=$true; value=$value } -Depth 6 -Compress))
+        WriteResponse $value
     } catch {
         [Console]::WriteLine((ConvertTo-Json -InputObject @{ ok=$false; error=$_.Exception.GetBaseException().Message } -Compress))
     }

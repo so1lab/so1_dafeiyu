@@ -8,10 +8,11 @@ const signature=(layout,includeEligibility=true)=>JSON.stringify([layout.Hwnd,la
     .sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))]);
 
 function grid(layout,area){
-  const {X,Y,StepX:dx,StepY:dy}=layout;
+  const {X,Y,StepX:dx,StepY:dy,sourceSpacing}=layout;
   if(dx<20 || dy<20 || dx>512 || dy>512)throw Error('无法识别 Windows 图标网格');
-  const rows=layout.icons.filter(row=>row.x+X+dx/2>=area.x && row.x+X+dx/2<area.x+area.width &&
-    row.y+Y+dy/2>=area.y && row.y+Y+dy/2<area.y+area.height);
+  const sourceX=sourceSpacing?.x ?? dx,sourceY=sourceSpacing?.y ?? dy;
+  const rows=layout.icons.filter(row=>row.x+X+sourceX/2>=area.x && row.x+X+sourceX/2<area.x+area.width &&
+    row.y+Y+sourceY/2>=area.y && row.y+Y+sourceY/2<area.y+area.height);
   function anchor(axis,step,edge){
     const residues=new Map();
     for(const row of rows){
@@ -48,7 +49,9 @@ function grid(layout,area){
           footprint.push(i);reserve(i,owner);
         }
       }
-      if(row.movable && id && inside && footprint.length)candidates.push({row,id,footprint});
+      // For a compact target grid, monitor membership was checked using the
+      // native source spacing. It need not have a matching compact cell.
+      if(row.movable && id && (sourceSpacing || (inside && footprint.length)))candidates.push({row,id,footprint});
       continue;
     }
     reserve(n,owner);
@@ -58,36 +61,38 @@ function grid(layout,area){
   return {rows,dx,dy,x,cols,height,cells,occupied,candidates,reserve};
 }
 
-function plan(layout,area,{limit=15,maxSteps=45,scatterOnly=false}={}){
-  const {rows,dx,dy,x,cols,height,cells,occupied,candidates,reserve}=grid(layout,area);
+function scatterTest({rows,dx,dy,x,cols,height,cells}){
   const leftCluster=new Set();
-  if(scatterOnly){
-    // Connect actual neighboring cells, not merely occupied columns.
-    // A file in the next column but several rows away is still scattered.
-    const cellsWithIcons=new Set();
-    const connected=[];
-    for(const row of rows){
-      const c=Math.round((row.x-x)/dx),r=Math.round((row.y-cells[0].y)/dy);
-      if(c<0 || c>=cols || r<0 || r>=height)continue;
-      const n=r*cols+c;
-      if(c<=1){connected.push(n);leftCluster.add(n);}
-      else cellsWithIcons.add(n);
-    }
-    for(let i=0;i<connected.length;i++){
-      const n=connected[i],c=n%cols,r=Math.floor(n/cols);
-      for(let y=Math.max(0,r-1);y<=Math.min(height-1,r+1);y++){
-        for(let x=Math.max(0,c-1);x<=Math.min(cols-1,c+1);x++){
-          const neighbor=y*cols+x;
-          if(cellsWithIcons.delete(neighbor)){connected.push(neighbor);leftCluster.add(neighbor);}
-        }
+  // Connect actual neighboring cells, not merely occupied columns.
+  // A file in the next column but several rows away is still scattered.
+  const cellsWithIcons=new Set();
+  const connected=[];
+  for(const row of rows){
+    const c=Math.round((row.x-x)/dx),r=Math.round((row.y-cells[0].y)/dy);
+    if(c<0 || c>=cols || r<0 || r>=height)continue;
+    const n=r*cols+c;
+    if(c<=1){connected.push(n);leftCluster.add(n);}
+    else cellsWithIcons.add(n);
+  }
+  for(let i=0;i<connected.length;i++){
+    const n=connected[i],c=n%cols,r=Math.floor(n/cols);
+    for(let y=Math.max(0,r-1);y<=Math.min(height-1,r+1);y++){
+      for(let x=Math.max(0,c-1);x<=Math.min(cols-1,c+1);x++){
+        const neighbor=y*cols+x;
+        if(cellsWithIcons.delete(neighbor)){connected.push(neighbor);leftCluster.add(neighbor);}
       }
     }
   }
-  const isScattered=row=>{
-    if(!scatterOnly)return true;
+  return row=>{
     const c=Math.round((row.x-x)/dx),r=Math.round((row.y-cells[0].y)/dy);
     return c>1 && c<cols && r>=0 && r<height && !leftCluster.has(r*cols+c);
   };
+}
+
+function plan(layout,area,{limit=15,maxSteps=45,scatterOnly=false}={}){
+  const desktop=grid(layout,area);
+  const {rows,dx,x,cols,cells,occupied,candidates,reserve}=desktop;
+  const isScattered=scatterOnly?scatterTest(desktop):()=>true;
   const selected=candidates.filter(item=>isScattered(item.row) && (!scatterOnly || item.row.type!=='system'));
   const jobs=[];
   let steps=0;
@@ -157,4 +162,4 @@ function plan(layout,area,{limit=15,maxSteps=45,scatterOnly=false}={}){
   return {jobs,steps,skipped:blocked+limited,blocked,limited,settled,
     eligible:selected.length,notices};
 }
-module.exports={grid,plan,same,idOf,find,signature};
+module.exports={grid,plan,same,idOf,find,signature,scatterTest};

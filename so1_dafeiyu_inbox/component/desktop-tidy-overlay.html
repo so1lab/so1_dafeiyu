@@ -26,6 +26,13 @@ html,body{margin:0;overflow:hidden;pointer-events:none}
 .batch-screen::after{content:"";position:absolute;inset:0;opacity:0;
  background:radial-gradient(ellipse,#76d3ff32,#58b8ff45 58%,#9ce8ff75);
  box-shadow:inset 0 0 46px #8cceffb0}
+.batch-meter{position:absolute;left:12px;bottom:4px;width:calc(100% - 24px);height:3px;
+ transform:scaleX(var(--batch-progress,0));transform-origin:left;border-radius:4px;
+ background:#a5ecff;box-shadow:0 0 8px #60cfff;transition:transform 100ms linear}
+.batch-landing{position:absolute;width:32px;height:32px;border:1px solid #a5ecff;border-radius:9px;
+ box-shadow:0 0 14px #60cfff;animation:landing-glow 370ms ease-out both}
+@keyframes landing-glow{from{transform:translate(-50%,-50%) scale(.75);opacity:.9}
+ to{transform:translate(-50%,-50%) scale(1.4);opacity:0}}
 .batch-screen.complete::after{animation:batch-flash 300ms ease-out both}
 @keyframes batch-flash{0%{opacity:0}18%{opacity:1}to{opacity:0}}
 .zone{--tone:#84d9ff;--line:#84d9ff57;--glass:#3d91c20c;position:absolute;box-sizing:border-box;border:1px dashed var(--line);
@@ -153,10 +160,24 @@ window.batchEffect=(active,animated=true,stage='sweep',duration=900)=>{
     mark.style.setProperty('--charge-phase',index%2?'-470ms':'0ms');
     mark.classList.add('charging');
   }
+  if(stage==='sweep'){
+    const meter=document.createElement('div');meter.className='batch-meter';screen.append(meter);
+  }
   batch={screen,until:performance.now()+duration,byCell:new Map(marks.map(mark=>[mark.dataset.cell,mark]))};
 };
-window.batchProgress=cell=>{
-  batch?.byCell.get(cell)?.classList.add('sweeping');
+window.batchProgress=(updates,progress)=>{
+  if(!batch)return;
+  for(const {cell,point} of updates){
+    batch.byCell.get(cell)?.classList.add('sweeping');
+    if(!point)continue;
+    const glow=document.createElement('div');
+    glow.className='batch-landing';
+    glow.style.left=point.x+'px';
+    glow.style.top=point.y+'px';
+    batch.screen.append(glow);
+    setTimeout(()=>glow.remove(),500);
+  }
+  batch.screen.style.setProperty('--batch-progress',String(Math.max(0,Math.min(1,progress))));
 };
 window.batchFinish=async()=>{
   if(!batch)return;

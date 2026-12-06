@@ -12,9 +12,10 @@ module.exports=function installFeedMenu(installed=[],extension=[],desktopTidy=fa
   const tidy={label:'规整桌面图标',action:'fish-tidy-preview'};
   const types={label:'查看图标类型',action:'fish-tidy-types'};
   const grouped={label:'按类型整理桌面',action:'fish-tidy-grouped'};
+  const mischievous={label:'坏心眼整理桌面',action:'fish-tidy-mischievous'};
   const undo={label:'撤销桌面整理',action:'fish-tidy-undo'};
   const stop={label:'停止桌面整理',action:'fish-tidy-stop'};
-  const actions=new Set([feed.action,...tools.children.map(item=>item.action),tidy.action,types.action,grouped.action,undo.action,stop.action]);
+  const actions=new Set([feed.action,...tools.children.map(item=>item.action),tidy.action,types.action,grouped.action,mischievous.action,undo.action,stop.action]);
   const custom=new Set(extension);
   const local=new Set(installed);
   function addPreviews(tree){
@@ -48,7 +49,7 @@ module.exports=function installFeedMenu(installed=[],extension=[],desktopTidy=fa
     tree.splice(chat<0?tree.indexOf(feed)+1:chat+1,0,tools);
     if(desktopTidy && typeof sprites!=='undefined' && sprites[0]?.assetRoot==='main'){
       const state=window.fishTidyState;
-      const desktopActions=state?.active?[stop]:[tidy,types,grouped,...(state?.canUndo?[undo]:[])];
+      const desktopActions=state?.active?[stop]:[tidy,types,grouped,mischievous,...(state?.canUndo?[undo]:[])];
       tree[tree.indexOf(tools)]={...tools,children:[...tools.children,...desktopActions]};
     }
     addPreviews(tree);

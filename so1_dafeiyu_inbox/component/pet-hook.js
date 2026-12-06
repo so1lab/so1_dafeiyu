@@ -2,12 +2,14 @@
 {
   const {ipcRenderer: courier, webUtils} = require('electron');
   window.addEventListener('message',event=>{
+    if(event.source===window && event.data?.type==='fish-chat-mischief' && typeof event.data.text==='string')
+      courier.send('inbox:chat-mischief',event.data.text);
     if(event.source===window && event.data?.type==='fish-life-fact')courier.send('inbox:life-fact',event.data.fact);
     if(event.source===window && event.data?.type==='fish-feed-recommendation')courier.send('inbox:feed-recommendation');
     if(event.source===window && event.data?.type==='fish-memory-cabin')courier.send('inbox:memory-open');
     if(event.source===window && event.data?.type==='fish-open-warehouse')courier.send('inbox:library');
     if(event.source===window && event.data?.type==='fish-life-settings')courier.send('inbox:life-settings-open');
-    if(event.source===window && ['fish-tidy-preview','fish-tidy-types','fish-tidy-grouped','fish-tidy-undo','fish-tidy-stop'].includes(event.data?.type))
+    if(event.source===window && ['fish-tidy-preview','fish-tidy-types','fish-tidy-grouped','fish-tidy-mischievous','fish-tidy-undo','fish-tidy-stop'].includes(event.data?.type))
       courier.send('inbox:tidy',event.data.type.slice('fish-tidy-'.length));
   });
   let parcel;
