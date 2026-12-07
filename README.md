@@ -61,7 +61,7 @@
 
 为 Windows 上的 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 增加文件收纳和自主生活，让大肥鱼能帮你收好资料，也能在无人互动时拥有自己的活动节奏。
 
-组件版本 **0.19.6-test**；已在 **dsh-pet 0.4.7 / 0.4.9** 上验证接入。本项目需要先安装上游 dsh-pet，不是独立桌宠应用。
+组件版本 **0.19.6-test**；已在 **dsh-pet 0.4.7 / 0.4.9 / 0.4.13** 上验证接入。本项目需要先安装上游 dsh-pet，不是独立桌宠应用。
 
 [安装与完整使用说明](so1_dafeiyu_inbox/README.md) · [QQ 接入](#接入-qq-私聊和群聊) · [交给智能体安装](#交给智能体安装) · [源码](so1_dafeiyu_inbox/component) · [测试](so1_dafeiyu_inbox/tests) · [代码许可](so1_dafeiyu_inbox/LICENSE)
 

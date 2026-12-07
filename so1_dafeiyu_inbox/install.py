@@ -166,6 +166,36 @@ ctx.effect(() => {
     call_wired = call_context.replace(b"await generateChat({", b"await fishGenerateFromKnowledge(fishTurn, {")
     answer_plain = b"\t\t\tif (!generated.ok) return generated;"
     answer_wired = answer_plain + b"\n\t\t\t/* fish grounded reply */ generated.text = fishGroundedReply(petId, text, generated.text);"
+    # dsh-pet 0.4.13 routes recall, generation, and writeback through its
+    # selected memory provider. Adapt at the generation boundary so native
+    # providers keep their recall, streaming, turn capture, and history.
+    provider_plain = b'''\t\tconst generated = await generateReply(provider, {
+\t\t\tctx,
+\t\t\tsystem: body.system,
+\t\t\thistory: body.history,
+\t\t\tuserText: body.userText,
+\t\t\tpool,
+\t\t\tactions,
+\t\t\tpreferred: configuredModel(found.conf, "chatModel"),
+\t\t\timage
+\t\t});'''
+    provider_wired = (
+        b"\t\tconst fishTurn = await fishDescribeTurn(petId, text);\n"
+        + provider_plain
+            .replace(b"await generateReply(provider, {",
+                     b"fishTurn.reply !== null ? {ok:true,text:fishTurn.reply} : await fishGenerateFromKnowledge(fishTurn, {")
+            .replace(b"system: body.system,", b"system: body.system + (fishTurn.context || ''),")
+            .replace(b"\t\t\tactions,", b"\t\t\tactions: options.silent ? [] : actions,")
+            .replace(b"\t\t});", b"\t\t}, input => options.silent && !provider.generate ? fishGenerateQuickChat(input) : generateReply(provider, input));")
+    )
+    provider_answer = b"\t\tif (!generated.ok) return generated;"
+    provider_answer_wired = provider_answer + b"\n\t\t/* fish grounded reply */ generated.text = fishGroundedReply(petId, text, generated.text);"
+    provider_silent = (
+        silent_chat[0],
+        (b'if (generated.action !== void 0) {\n\t\t\tconst record = playback.create(petId, generated.action);',
+         b'if (!options.silent && generated.action !== void 0) {\n\t\t\tconst record = playback.create(petId, generated.action);'),
+        silent_chat[2],
+    )
     if awareness_start in changed:
         a = changed.index(awareness_start)
         b = changed.index(awareness_end,a)+len(awareness_end)
@@ -175,8 +205,9 @@ ctx.effect(() => {
         b = changed.index(qq_end,a)+len(qq_end)
         changed = changed[:a]+changed[b:]
     changed = changed.replace(legacy_qq,b"")
-    for original_chat, silent in silent_chat:
+    for original_chat, silent in (*silent_chat, *provider_silent):
         changed = changed.replace(silent,original_chat)
+    changed = changed.replace(provider_wired,provider_plain).replace(provider_answer_wired,provider_answer)
     changed = changed.replace(chat_wired,chat_plain).replace(chat_previous,chat_plain)
     changed = changed.replace(chat_old,chat_plain).replace(call_wired,call_plain).replace(call_context,call_plain).replace(call_previous,call_plain).replace(call_old,call_plain)
     changed = changed.replace(answer_wired,answer_plain)
@@ -190,15 +221,26 @@ ctx.effect(() => {
                    (SOURCE/"awareness-route.txt").read_text("utf-8-sig") +
                    (SOURCE/"persona-route.txt").read_text("utf-8-sig")).encode()
         changed = changed.replace(anchor,anchor+start+b"\n"+snippet+end)
-        if changed.count(chat_plain)!=1:
-            raise ValueError("当前宿主聊天入口不兼容经历上下文。")
-        changed = changed.replace(chat_plain,chat_wired)
-        if changed.count(call_plain)!=1:
-            raise ValueError("当前宿主对话入口不兼容事实回执。")
-        changed = changed.replace(call_plain,call_wired)
-        if changed.count(qq_anchor)==1 and all(changed.count(original_chat)==1 for original_chat, _ in silent_chat):
-            for original_chat, silent in silent_chat:
+        provider_host = changed.count(provider_plain) == 1
+        if provider_host:
+            if changed.count(provider_answer) != 1 or any(changed.count(original_chat) != 1 for original_chat, _ in provider_silent):
+                raise ValueError("当前宿主的新记忆提供方入口不兼容对话扩展。")
+            changed = changed.replace(provider_plain,provider_wired).replace(provider_answer,provider_answer_wired)
+            for original_chat, silent in provider_silent:
                 changed = changed.replace(original_chat,silent)
+        else:
+            if changed.count(chat_plain)!=1:
+                raise ValueError("当前宿主聊天入口不兼容经历上下文。")
+            changed = changed.replace(chat_plain,chat_wired)
+            if changed.count(call_plain)!=1:
+                raise ValueError("当前宿主对话入口不兼容事实回执。")
+            changed = changed.replace(call_plain,call_wired)
+        hook_chat = provider_silent if provider_host else silent_chat
+        has_qq_chat = provider_host or all(changed.count(original_chat)==1 for original_chat, _ in hook_chat)
+        if changed.count(qq_anchor)==1 and has_qq_chat:
+            if not provider_host:
+                for original_chat, silent in hook_chat:
+                    changed = changed.replace(original_chat,silent)
             group_hook = b"""
 	const fishPrivateChatKey = Symbol.for('so1.dafeiyu.qq.private-chat');
 	const fishPrivateChat = text => chatWithPet('main', text, undefined, { silent: true });

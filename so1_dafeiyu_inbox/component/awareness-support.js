@@ -247,8 +247,8 @@ async function fishQuickQQGroup(ctx,found,question,groupText,groupPrompt){
     preferred:configuredModel(found.conf,'chatModel')});
 }
 
-async function fishGenerateFromKnowledge(turn,input){
-  const result=await (input.quick?fishGenerateQuickChat(input):generateChat(input));
+async function fishGenerateFromKnowledge(turn,input,generate){
+  const result=await (generate?generate(input):input.quick?fishGenerateQuickChat(input):generateChat(input));
   if(!result.ok || !result.text?.trim() || !turn.sources?.length)return result;
   const references=turn.sources.map(row=>row.label+' '+row.version+' / '+row.document+' / '+row.title+(row.url?'\n'+row.url:''));
   return {...result,text:result.text.trim()+'\n\n本轮查阅：\n'+[...new Set(references)].slice(0,4).join('\n')};

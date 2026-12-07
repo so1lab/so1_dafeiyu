@@ -138,3 +138,86 @@ console.log('PASS installed chat: scoped facts, local warehouse lookup and ranke
     for p, text in files.items():
         assert p.read_bytes() == text.encode(), p
 print("PASS install: fresh/repeat, syntax, fact-aware chat, exact uninstall")
+
+
+# Verify the provider-era native chat path without requiring the npm tarball.
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp) / "dsh-pet"
+    helper = root / "runtime/electron-helper"
+    (helper / "sprite").mkdir(parents=True)
+    (root / "lib").mkdir()
+    files = {
+        root / "lib/index.js": '''async function handleDesktopRoutes(deps, input) { return null; }
+async function generateWith(ctx, llm, sel, request) {}
+const state={events:[],writePet(...event){this.events.push(event)}};
+const playback={create(){return {playbackId:'play'}}};
+const configuredModel=()=>undefined;
+const ctx={effect(){}};
+const pool=[],actions=['native-wave'],image=undefined,found={conf:{}};
+const provider={async generate(){}};
+const providerCalls=[];
+const generateReply=async (selected,input)=>{
+  providerCalls.push({selected:selected===provider,input});
+  return {ok:true,text:'provider reply',action:'native-wave'};
+};
+	const chatWithPet = async (petId, text, image) => {
+		const body = {system:'native recall',history:[{role:'user',content:'native history'}],userText:text};
+		const generated = await generateReply(provider, {
+			ctx,
+			system: body.system,
+			history: body.history,
+			userText: body.userText,
+			pool,
+			actions,
+			preferred: configuredModel(found.conf, "chatModel"),
+			image
+		});
+		if (!generated.ok) return generated;
+		if (generated.action !== void 0) {
+			const record = playback.create(petId, generated.action);
+			state.writePet(petId, 'anim', record.playbackId);
+		}
+		if (generated.text !== "") state.writePet(petId, "say", {
+			text: generated.text
+		});
+		return generated;
+	};
+const createBalancePoll=()=>null;
+	const balancePoll = createBalancePoll({});
+module.exports={chatWithPet,providerCalls,state};
+''',
+        helper / "main.js": 'function boot(){\n  linuxPointer?.start();\n  petWindows.create();\n}\n',
+        helper / "preload.js": '// original preload\n',
+        helper / "sprite/input.js": 'function input(e){\n    if (!S.dragHasFiles(e)) return;\n}\n',
+    }
+    for p, source_text in files.items():
+        p.write_bytes(source_text.encode())
+    args = [sys.executable, str(source / "install.py"), str(root)]
+    for _ in range(2):
+        subprocess.run(args, check=True, capture_output=True)
+    host = root / "lib/index.js"
+    assert host.read_bytes().count(b'fishDescribeTurn(petId, text)') == 1
+    assert b"so1.dafeiyu.qq.private-chat" in host.read_bytes()
+    script = r'''const assert=require('node:assert/strict');
+const {chatWithPet,providerCalls,state}=require(process.argv[1]);
+(async()=>{
+  const first=await chatWithPet('main','你好');
+  assert.equal(first.text,'provider reply');
+  assert.equal(providerCalls[0].selected,true);
+  assert.match(providerCalls[0].input.system,/^native recall/);
+  assert.match(providerCalls[0].input.system,/大肥鱼仓库/);
+  assert.deepEqual(providerCalls[0].input.history,[{role:'user',content:'native history'}]);
+  assert.deepEqual(providerCalls[0].input.actions,['native-wave']);
+  assert.deepEqual(state.events.map(event=>event[1]),['anim','say']);
+  await chatWithPet('main','你好',undefined,{silent:true});
+  assert.deepEqual(providerCalls[1].input.actions,[]);
+  assert.equal(state.events.length,2);
+  const local=await chatWithPet('main','怎么让我的大肥鱼变得像你一样？');
+  assert.match(local.text,/so1_dafeiyu/);
+  assert.equal(providerCalls.length,2);
+})().catch(error=>{console.error(error);process.exitCode=1});'''
+    subprocess.run(["node", "-e", script, str(host)], check=True)
+    subprocess.run([*args, "--uninstall"], check=True, capture_output=True)
+    for p, source_text in files.items():
+        assert p.read_bytes() == source_text.encode(),p
+print("PASS provider chat: native recall, remembered context, silent QQ, local answers, and exact uninstall")
