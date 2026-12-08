@@ -94,6 +94,38 @@ module.exports = function startInbox(pets,host) {
   require('./memory-panel.cjs')({life,senderPet,warehouse:()=>runWorker({action:'warehouse_memory'},root())});
   require('./life-settings.cjs')({life,senderPet,pets,host});
   ipcMain.on('inbox:life-fact',(e,fact)=>{const pet=senderPet(e);if(pet)try{life.ingest(pet,fact);}catch(err){console.warn('[fish-life] 经历未能写盘',err.message);}});
+  /**
+   * 睡着时被投喂：宿主那边还记着 sleeping=true（菜单仍显示「起来」），
+   * 而这里会直接把画面切成「啊呜吞件」——于是她看着醒了、状态还是睡着。
+   * 修法：先请宿主走它自己的唤醒流程（POST /wake：清 sleeping、播起床动画、
+   * 说一句「我醒了」），等真的醒了再播吞件；本来醒着就什么都不做。
+   */
+  async function wakeIfSleeping(pet) {
+    const readSleeping = () => pet.webContents.executeJavaScript(
+      '(typeof sprites !== "undefined" && !!sprites[0] && sprites[0].sleeping === true)'
+    );
+    let sleeping = false;
+    try { sleeping = await readSleeping(); } catch { return false; }
+    if (!sleeping) return false;
+    const entry = [...pets.entries()].find(([, p]) => p === pet);
+    const petId = entry && entry[0];
+    try {
+      const query = typeof petId === 'string' ? '?pet=' + encodeURIComponent(petId) : '';
+      await host('POST', '/dsh-pet-7340/wake' + query, '{}');
+    } catch (err) {
+      console.warn('[dsh-pet-inbox] 唤醒请求未送达', err && err.message);
+    }
+    // 起床动画由宿主在 end 段播完才清 sleeping，这里等它落定，最多 6 秒
+    const deadline = Date.now() + 6000;
+    while (Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 120));
+      if (pet.isDestroyed()) return true;
+      try {
+        if (!(await readSleeping())) return true;
+      } catch { return true; }
+    }
+    return true;
+  }
   ipcMain.on('inbox:mouth-pose',(e,stage)=>{
     const pet=senderPet(e);
     if(!pet || walking.has(pet))return;
@@ -107,9 +139,14 @@ module.exports = function startInbox(pets,host) {
     if(config.reduced)return;
     const clip={ready:'啊呜等投喂',bite:'啊呜吞件',leave:'待机呼吸休闲'}[stage];
     if(typeof clip!=='string')return;
-    const playback = pet.webContents.executeJavaScript(
-      '(' + mouthAnimation.toString() + ')(' + JSON.stringify(clip) + ',' + JSON.stringify(stage) + ')'
-    ).catch(()=>{});
+    const playback = (async()=>{
+      // 睡着就先唤醒，等她抬头了再张嘴（leave 是收尾，不用唤醒）
+      if(stage!=='leave') await wakeIfSleeping(pet);
+      if(pet.isDestroyed())return;
+      return pet.webContents.executeJavaScript(
+        '(' + mouthAnimation.toString() + ')(' + JSON.stringify(clip) + ',' + JSON.stringify(stage) + ')'
+      );
+    })().catch(()=>{});
     if(stage === 'bite') bites.set(pet, playback);
   });
   function arrived(pet,group){
