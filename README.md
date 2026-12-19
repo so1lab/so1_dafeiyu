@@ -57,15 +57,33 @@
 
 # so1_dafeiyu · 桌面趣味交互扩展
 
-> **从守一的视频搜到 `so1_dafeiyu`？你找对地方了。** 新版已发布在 [dsh-pet-so1-interactions](https://github.com/so1lab/dsh-pet-so1-interactions)，可以直接升级，无需卸载或重复安装。
->
-> **[新版三步安装](https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md)** · **[下载新版](https://github.com/so1lab/dsh-pet-so1-interactions/releases)**　下方保留旧版说明和下载，方便对照视频。
+> [!IMPORTANT]
+> **从守一的视频找到这里？项目已迁移到 [dsh-pet-so1-interactions](https://github.com/so1lab/dsh-pet-so1-interactions)。**
+> 后续更新、安装包和[问题反馈](https://github.com/so1lab/dsh-pet-so1-interactions/issues)都在新仓库。已经装过旧版的朋友可以直接升级，无需先卸载。
+
+## 一句话安装或升级
+
+复制下面这句话，发给能访问 GitHub 并在你电脑上执行命令的 DSH 或其他智能体。
+
+```text
+请按 https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md 给我安装或升级守一的 SO1 趣味交互原生插件，保留我的角色、设置和记忆。
+```
+
+安装完成后，保存工作，从系统托盘退出并重新打开 DSH。右键桌宠 → **趣味交互 → 交互设置**，查看原生组合包版本。
+
+**[新项目主页](https://github.com/so1lab/dsh-pet-so1-interactions)**　·　[安装要求与排错](https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md)　·　[下载新版 Windows 安装包](https://github.com/so1lab/dsh-pet-so1-interactions/releases)
+
+---
+
+## 旧版资料 · 仅供对照早期视频
+
+以下说明和下载对应旧版 `2.0.0-beta.3`。安装新版后无需再执行下面的步骤。
 
 **让你的桌宠真正参与桌面上发生的事情。**
 
 为 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 增加丰富的桌面趣味交互能力。让桌宠能够感知鼠标、文件、窗口和消息，通过动作、表情、语言与真实桌面产生互动。保留原有角色与性格设置，支持用户自由搭配玩法和动作。
 
-**[下载 Windows 测试版 ZIP](https://github.com/so1lab/so1_dafeiyu/releases/download/v2.0.0-beta.3/so1_dafeiyu-2.0.0-beta.3-windows.zip)**　·　**[三步安装](START_HERE.md)**　·　[复制给智能体](#交给智能体安装)　·　[完整手册](so1_dafeiyu_inbox/README.md)　·　[可选 QQ 联动](#接入-qq-私聊和群聊)
+**[下载旧版 Windows ZIP](https://github.com/so1lab/so1_dafeiyu/releases/download/v2.0.0-beta.3/so1_dafeiyu-2.0.0-beta.3-windows.zip)**　·　**[三步安装](START_HERE.md)**　·　[旧版安装指令](#交给智能体安装旧版)　·　[完整手册](so1_dafeiyu_inbox/README.md)　·　[可选 QQ 联动](#接入-qq-私聊和群聊)
 
 `2.0.0-beta.3`　｜　Windows 桌面版 DeepSeek Harness (DSH)　｜　dsh-pet **0.4.14**　｜　Python **3.10+**
 
@@ -82,7 +100,7 @@
 | :---: | :---: | :---: |
 | ![大肥鱼从左边的蓝光探头](docs/game-mode/peek.png) | ![大肥鱼从右边偷看](docs/game-mode/peek-right.png) | ![鼠标靠近时可以把她揪出来](docs/game-mode/game.png) |
 
-## 开始使用
+## 旧版使用步骤
 
 1. **确认原版能用。** 通过 DSH 安装的桌宠应当已能显示。备好 [Python](https://www.python.org/downloads/windows/)，下载上方 ZIP，右键「全部解压」。
 2. **退出 DSH 和桌宠。** 进入 `so1_dafeiyu_inbox`，双击 **`setup.cmd`**。核对检查结果和桌宠路径，输入 `Y` 回车安装或升级。其他输入取消。
@@ -92,7 +110,7 @@
 
 > 如果你是从视频来的，可以直接收藏这份 [图文安装页](START_HERE.md)。使用其他 profile、想先只读检查或菜单没有出现，请看[安装与排错](so1_dafeiyu_inbox/README.md#安装)。
 
-## 交给智能体安装
+## 交给智能体安装旧版
 
 把下面这段发给能操作你电脑的智能体。这段只安装基础玩法，已有 QQ 接入的升级说明见[QQ 联动](#接入-qq-私聊和群聊)。
 
