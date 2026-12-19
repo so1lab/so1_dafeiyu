@@ -57,6 +57,10 @@
 
 # so1_dafeiyu · 桌面趣味交互扩展
 
+> **从守一的视频搜到 `so1_dafeiyu`？你找对地方了。** 新版已发布在 [dsh-pet-so1-interactions](https://github.com/so1lab/dsh-pet-so1-interactions)，可以直接升级，无需卸载或重复安装。
+>
+> **[新版三步安装](https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md)** · **[下载新版](https://github.com/so1lab/dsh-pet-so1-interactions/releases)**　下方保留旧版说明和下载，方便对照视频。
+
 **让你的桌宠真正参与桌面上发生的事情。**
 
 为 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 增加丰富的桌面趣味交互能力。让桌宠能够感知鼠标、文件、窗口和消息，通过动作、表情、语言与真实桌面产生互动。保留原有角色与性格设置，支持用户自由搭配玩法和动作。
