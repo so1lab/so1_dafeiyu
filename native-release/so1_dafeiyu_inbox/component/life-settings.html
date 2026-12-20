@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'">
+  <title>大肥鱼 · 交互设置</title>
+  <link rel="stylesheet" href="shell-ui.css">
+  <link rel="stylesheet" href="life-ui.css">
+  <script defer src="life-ui.js"></script>
+</head>
+<body class="life-panel">
+  <header class="fish-brand"><img class="fish-logo" src="dafeiyu-default.png" alt=""><h1>交互设置</h1></header>
+  <nav aria-label="设置类别">
+    <button type="button" data-page="games" aria-pressed="true">玩法管理</button>
+    <button type="button" data-page="behavior" aria-pressed="false">自主互动</button>
+    <button type="button" data-page="persona" aria-pressed="false">互动风格</button>
+    <button type="button" data-page="motions" aria-pressed="false">动作搭配</button>
+  </nav>
+  <main>
+    <section id="games">
+      <div class="settings-context">
+        <p id="scope">正在读取当前角色…</p>
+        <span id="gameStatus" role="status"></span>
+      </div>
+      <fieldset class="life-options reaction-options"><legend>鼠标与窗口</legend>
+        <label><input type="checkbox" data-feature="mouseGreeting" disabled>停留招手<small>鼠标在她身上停留约 1.2 秒。</small></label>
+        <label><input type="checkbox" data-feature="headPat" disabled>摸摸头<small>不用按键，在头顶左右轻轻揉。</small></label>
+        <label><input type="checkbox" data-feature="windowPeek" disabled>窗口探头<small>把普通窗口的边缘移到她身旁，停一下。</small></label>
+        <label><input type="checkbox" data-feature="reactionSpeech" disabled>互动气泡<small>这三个动作可以带一句本地台词。</small></label>
+        <button type="button" id="editReactions">搭配动作和台词</button>
+      </fieldset>
+      <fieldset class="life-options"><legend>文件仓库</legend>
+        <label><input type="checkbox" data-feature="drop" disabled>拖放文件收纳</label>
+        <label><input type="checkbox" data-feature="doubleClick" disabled>双击打开仓库</label>
+      </fieldset>
+      <fieldset class="life-options"><legend>桌面与消息</legend>
+        <label><input type="checkbox" data-feature="tidy" disabled>规整桌面图标</label>
+        <label><input type="checkbox" data-feature="qq" disabled>QQ 回复动画</label>
+        <label><input type="checkbox" data-feature="prank" disabled>坏心眼整理</label>
+        <label><input type="checkbox" data-feature="chatPrank" disabled>聊天触发恶作剧</label>
+        <small>坏心眼整理会将散落文件移入回收站。另开聊天触发后，特定调侃也会启动整理。</small>
+      </fieldset>
+      <p class="note">在聊天框输入「/趣味 报价表在哪」查询交互记忆。普通聊天沿用 dsh-pet 的记忆和性格。</p>
+    </section>
+    <section id="motions" hidden>
+      <fieldset class="reaction-editor">
+        <legend>鼠标与窗口</legend>
+        <small id="lineHint">每句最多 40 字，只在本机使用。</small>
+        <div id="reactionMapping"></div>
+      </fieldset>
+      <p class="note">其他玩法沿用原有节奏，建议先预览再保存。</p>
+      <div id="mapping"></div>
+      <div class="life-actions">
+        <button id="saveMap" class="primary" disabled>保存搭配</button>
+        <button id="resetMap" disabled>恢复默认搭配</button>
+        <span id="mapStatus" role="status"></span>
+      </div>
+    </section>
+    <section id="behavior" hidden>
+      <small>自主互动和桌面观察由所有角色共享，只控制插件行为。</small>
+      <fieldset class="life-options">
+        <legend>自主生活</legend>
+        <label><input type="checkbox" data-enabled> 开启自主生活</label>
+        <label><input type="checkbox" data-quiet> 安静陪伴</label>
+        <label><input type="checkbox" data-ai> DeepSeek 规划</label>
+        <small>安静陪伴会暂停鼠标与窗口互动、靠近文件和 QQ 动画。</small>
+      </fieldset>
+      <fieldset class="life-options">
+        <legend>桌面观察</legend>
+        <label><input type="checkbox" data-desktop> 偷看新文件</label>
+        <label><input type="checkbox" data-dialogue-ai> DeepSeek 桌面台词</label>
+        <div data-desktop-status></div>
+      </fieldset>
+      <div data-state role="status"></div>
+      <div data-planner></div>
+      <div class="life-actions"><button type="button" data-replan>重新规划</button> <button type="button" data-resume hidden>继续刚才的小活动</button></div>
+      <details class="life-history"><summary>最近经历</summary><ol data-history></ol></details>
+      <small>开启 DeepSeek 规划后，会发送简要状态和近期经历用于安排行为。</small>
+    </section>
+    <section id="persona" hidden>
+      <form id="personaForm">
+        <label for="personaText">互动风格</label>
+        <small id="personaScope">只影响偷看文件的生成台词，留空跟随原桌宠。</small>
+        <select id="styles" aria-label="选择风格"><option value="">跟随原桌宠</option><option>俏皮可爱</option><option>傲娇毒舌</option><option>温柔体贴</option><option>一本正经</option><option value="custom">自定义</option></select>
+        <textarea maxlength="1200" id="personaText" rows="9" aria-describedby="personaScope" disabled></textarea>
+        <div class="life-actions">
+          <button type="submit" id="personaSave" class="primary" disabled>保存风格</button>
+          <button type="button" id="personaReset" disabled>恢复默认</button>
+          <button type="button" id="personaReload">重新读取</button>
+        </div>
+        <p id="personaStatus" role="status"></p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

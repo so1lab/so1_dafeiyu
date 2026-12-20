@@ -1,0 +1,2 @@
+# Keep CRLF in GitHub source ZIPs as well as Windows checkouts.
+setup.cmd -text whitespace=cr-at-eol

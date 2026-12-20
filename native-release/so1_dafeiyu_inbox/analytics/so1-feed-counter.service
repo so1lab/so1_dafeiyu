@@ -1,0 +1,19 @@
+[Unit]
+Description=SO1 recommendation window aggregate counter
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/so1-feed-counter/feed_counter.py serve
+Restart=on-failure
+DynamicUser=yes
+StateDirectory=so1-feed-counter
+StateDirectoryMode=0700
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+
+[Install]
+WantedBy=multi-user.target

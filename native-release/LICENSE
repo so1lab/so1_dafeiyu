@@ -1,0 +1,9 @@
+SO1 Interactions
+
+SO1 extension code is distributed under the MIT license in so1_dafeiyu_inbox/LICENSE.
+The generated client is adapted from dsh-pet 0.4.14 (Copyright (c) 2026 PC2005-cloud),
+MIT license reproduced in native/dist/dsh-pet.LICENSE in the npm package.
+Character artwork and animations are not covered by the code license.
+See the attribution and asset terms in so1_dafeiyu_inbox/README.md.
+https://github.com/PC2005-cloud/dsh-pet#许可
+https://creativecommons.org/licenses/by-nc-sa/4.0/

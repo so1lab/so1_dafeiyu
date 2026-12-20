@@ -1,0 +1,9 @@
+[Unit]
+Description=Check the SO1 feed counter server certificate weekly
+
+[Timer]
+OnCalendar=weekly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

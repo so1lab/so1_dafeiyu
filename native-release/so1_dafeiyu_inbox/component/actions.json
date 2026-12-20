@@ -1,0 +1,103 @@
+{
+  "receive": {
+    "clip": "点击回应-开心跃动",
+    "attachMs": 230
+  },
+  "walk": {
+    "clip": "螃蟹走路-送件循环",
+    "pixelsPerSecond": 280,
+    "phase": [
+      0.0,
+      0.09813,
+      0.12147,
+      0.22109,
+      0.28321,
+      0.30784,
+      0.37646,
+      0.48035,
+      0.50369,
+      0.59792,
+      0.65281,
+      0.67614,
+      0.77817,
+      0.84215,
+      0.86549,
+      1.0
+    ],
+    "strideRatio": 0.52
+  },
+  "desktopDiscover": {
+    "clip": "发现有文件",
+    "timeoutMs": 5500
+  },
+  "desktopWalk": {
+    "clip": "普通小跑-桌面靠近循环",
+    "pixelsPerSecond": 200,
+    "phase": [
+      0, 0.05882, 0.11765, 0.17647, 0.23529, 0.29412, 0.35294,
+      0.41176, 0.47059, 0.52941, 0.58824, 0.64706, 0.70588,
+      0.76471, 0.82353, 0.88235, 0.94118, 1
+    ],
+    "strideRatio": 0.62
+  },
+  "desktopPeek": {
+    "clip": "偷偷看文件",
+    "speechAtMs": 4200,
+    "speechUntilMs": 7000,
+    "timeoutMs": 10500
+  },
+  "desktopReaction": {
+    "clip": "一脸嫌弃",
+    "speechAtMs": 1250,
+    "speechUntilMs": 3000,
+    "timeoutMs": 5500
+  },
+  "place": {
+    "clip": "轻轻丢文件-交接",
+    "releaseMs": 750,
+    "flightMs": 350
+  },
+  "desktopPush": {
+    "clip": "双手推箱子",
+    "approachMs": 583,
+    "repeatMs": 2292,
+    "contactMs": 2583,
+    "rate": 1.45
+  },
+  "desktopSweep": {
+    "clip": "尾巴一弹",
+    "approachMs": 300,
+    "contactMs": 1949,
+    "lookUpMs": 2349,
+    "lookDownMs": 2949,
+    "recoveryMs": 3349,
+    "flightMs": 690,
+    "contactPoint": [208, 299],
+    "rate": 1.4
+  },
+  "desktopScan": {
+    "clip": "呆毛雷达",
+    "lightMs": 416,
+    "observeMs": 1666,
+    "nodStartMs": 3417,
+    "revealMs": 3750
+  },
+  "magic": {
+    "clip": "小小魔法-开合",
+    "releaseMs": 1800,
+    "timeoutMs": 6500
+  },
+  "pauseAfterDeliveryMs": 3000,
+  "idle": {
+    "clip": "待机呼吸休闲"
+  },
+  "qqReply": {
+    "clip": "回复QQ消息",
+    "sendAtSeconds": 6.583,
+    "timeoutMs": 9600
+  },
+  "celebrate": {
+    "clip": "收好啦等夸",
+    "timeoutMs": 5500
+  }
+}

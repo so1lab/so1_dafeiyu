@@ -1,0 +1,80 @@
+{
+  "name": "dsh-pet-so1-interactions",
+  "version": "2.1.0-beta.3",
+  "description": "SO1 桌面趣味交互扩展 · 给 dsh-pet 增加鼠标与窗口互动、游戏模式、文件仓库、桌面图标整理、交互记忆和可选 QQ 联动。",
+  "author": "守一 · SO1",
+  "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://github.com/so1lab/dsh-pet-so1-interactions",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/so1lab/dsh-pet-so1-interactions.git"
+  },
+  "bugs": {
+    "url": "https://github.com/so1lab/dsh-pet-so1-interactions/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "dsh-pet",
+    "desktop-pet",
+    "deepseek-harness",
+    "so1"
+  ],
+  "icon": "so1_dafeiyu_inbox/component/dafeiyu-default.png",
+  "type": "module",
+  "main": "./native/index.mjs",
+  "exports": {
+    ".": "./native/index.mjs",
+    "./client": "./native/dist/client.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "native/*.mjs",
+    "native/*.py",
+    "native/dist/",
+    "NATIVE.md",
+    "START_HERE.md",
+    "docs/game-mode/*.png",
+    "docs/guide.html",
+    "fangzhou-qr.jpg",
+    "so1_dafeiyu_inbox/component/*",
+    "!so1_dafeiyu_inbox/component/runtime.json",
+    "!**/__pycache__/**",
+    "!**/*.pyc",
+    "so1_dafeiyu_inbox/assets/*.webm",
+    "so1_dafeiyu_inbox/*.py",
+    "so1_dafeiyu_inbox/LICENSE",
+    "so1_dafeiyu_inbox/README.md",
+    "so1_dafeiyu_inbox/动作档案.md"
+  ],
+  "os": [
+    "win32"
+  ],
+  "engines": {
+    "node": ">=22.12.0",
+    "dsh": "0.2.2-rc.5 || 0.3.0-rc.4"
+  },
+  "peerDependencies": {
+    "dsh-pet": "0.4.14"
+  },
+  "scripts": {
+    "prepack": "node scripts/build-client.mjs",
+    "test": "node --test so1_dafeiyu_inbox/tests/test_*.cjs native/tests/*.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml",
+      "platforms": [
+        "win32"
+      ]
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-connection"
+      ],
+      "platform": "web"
+    }
+  }
+}

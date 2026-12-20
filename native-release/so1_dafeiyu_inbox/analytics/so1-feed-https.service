@@ -1,0 +1,23 @@
+[Unit]
+Description=Public HTTPS ingress for the SO1 page counter
+After=network-online.target so1-feed-counter.service
+Wants=network-online.target
+Requires=so1-feed-counter.service
+
+[Service]
+Type=simple
+ExecStart=/opt/so1-feed-counter/nginx -c /opt/so1-feed-counter/nginx-8088.conf -g "daemon off;"
+Restart=on-failure
+DynamicUser=yes
+RuntimeDirectory=so1-feed-https
+RuntimeDirectoryMode=0700
+LoadCredential=tls_certificate:/etc/so1-feed-counter/tls/server.crt
+LoadCredential=tls_key:/etc/so1-feed-counter/tls/server.key
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

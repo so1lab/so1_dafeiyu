@@ -1,0 +1,20 @@
+	if(input.rest==="life-persona"){
+		if(input.method!=="POST")return methodNotAllowed();
+		let request;
+		try { request=JSON.parse(input.body || "{}"); }
+		catch {return okResult({ok:false,reason:"invalid"});}
+		if(!request || typeof request.id!=="string" || !request.id)
+			return okResult({ok:false,reason:"invalid"});
+		const view=found=>({
+			ok:true,name:found.pet.name || found.pet.id,
+			prompt:typeof found.pet.whisperPrompt==="string"?found.pet.whisperPrompt:"",
+			defaultPrompt:found.conf.whisperPrompt || ""
+		});
+		try {
+			const found=findPetInstance(readAllConfig(deps.configPaths),request.id);
+			if(!found)return okResult({ok:false,reason:"missing"});
+			// Compatibility endpoint is strictly read-only. Plugin preferences live in file-inbox.
+            if(Object.hasOwn(request,"prompt"))return okResult({ok:false,reason:"read-only"});
+            return okResult(view(found));
+        } catch {return okResult({ok:false,reason:"unavailable"});}
+    }

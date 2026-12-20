@@ -1,0 +1,18 @@
+# Local desk pet state and personal warehouse exports
+file-inbox/
+大肥鱼仓库/
+大肥鱼仓库记忆目录/
+warehouse-memory.json
+仓库记忆目录.md
+experiences.jsonl*
+life-state.json
+*.sqlite
+*.sqlite-*
+dafeiyu-kb.zip
+dsh-pet-main.zip
+bicopter-kb.zip
+so1-kb.zip
+node_modules/
+native/dist/
+*.tgz
+__pycache__/

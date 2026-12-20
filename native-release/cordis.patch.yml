@@ -1,0 +1,8 @@
+# 仅组合包启用期间切换宿主行。停用整个组合包或移除后 DSH 会从原层恢复。
+# 不要同时启动两个宿主，否则会重复注册 /dsh-pet-7340、斜杠命令及桌面窗口。
+- id: dsh-pet
+  name: dsh-pet
+  disabled: true
+- insert:
+    - id: dsh-pet-so1-interactions
+      name: dsh-pet-so1-interactions

@@ -1,0 +1,62 @@
+.life-panel { max-width: 730px; margin: auto; padding: 18px 22px; }
+.life-panel nav { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; background: var(--canvas); padding-block: 12px; border-bottom: 1px solid var(--line); }
+.life-panel fieldset { min-inline-size: 0; }
+.life-options {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px;
+  margin: 14px 0 0; padding: 10px 13px 12px;
+  border: 1px solid var(--line); border-radius: var(--radius);
+}
+.life-options legend { padding-inline: 4px; font-weight: 600; }
+.life-options label { display: flex; gap: 7px; align-items: center; cursor: pointer; }
+.life-options { background: var(--surface); }
+.life-options input { width: 15px; height: 15px; margin: 0; }
+.life-options small, .life-options [data-desktop-status] { grid-column: 1 / -1; }
+.life-panel small { display: block; color: var(--muted); line-height: 1.55; }
+.life-panel [data-state]:not(:empty) { margin-top: 14px; padding: 10px 12px; background: var(--surface); border-radius: var(--radius); }
+.life-panel [data-state] p, .life-panel [data-planner] p { margin: 0; }
+.life-panel [data-planner] { margin: 8px 0; font-size: 13px; }
+.life-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.life-panel ol { list-style: none; padding: 0; margin: 0 0 12px; max-height: 150px; overflow: auto; font-size: 13px; }
+.life-panel li { padding-block: 4px; border-bottom: 1px solid var(--line); }
+.life-history { margin: 14px 0 8px; }
+.life-history summary { font-weight: 600; margin-bottom: 6px; }
+#personaForm { display: grid; gap: 8px; margin-top: 15px; }
+#personaForm label { font-weight: 600; }
+#personaText { width: 100%; min-height: 145px; line-height: 1.7; resize: vertical; }
+#personaText::placeholder { color: var(--muted); }
+#personaStatus { margin: 0; color: var(--accent); }
+@media (max-width: 470px) { .life-options { grid-template-columns: 1fr; } }
+@media (max-height: 520px) {
+  .life-panel { padding-block: 13px; }
+  #personaText { height: 145px; }
+}
+
+.life-panel [hidden]{display:none!important}
+.life-panel select{color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px;min-width:0;font:inherit}
+.note, .settings-context { color: var(--muted); margin: 12px 0; }
+#games .note { margin-bottom: 0; }
+.settings-context { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+#scope { margin: 0; }
+#gameStatus, #mapStatus { color: var(--accent); font-size: 13px; }
+.reaction-options label { display: grid; grid-template-columns: auto 1fr; gap: 2px 7px; align-content: start; }
+.reaction-options label small { grid-column: 2; }
+#editReactions { grid-column: 1 / -1; justify-self: start; color: var(--accent); padding: 4px 9px; }
+.reaction-editor { margin: 14px 0 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 13px 0; }
+.reaction-editor legend { font-weight: 600; padding-inline: 4px; }
+.motion-row { display: grid; grid-template-columns: 5em minmax(0, 1fr) auto; gap: 7px 10px; align-items: center; margin: 8px 0; }
+.motion-row select, .motion-row input { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.motion-row input { grid-column: 2 / -1; }
+#reactionMapping .motion-row { margin: 0; padding-block: 11px; }
+#reactionMapping .motion-row + .motion-row { border-top: 1px solid var(--line); }
+#motions .life-actions { position: sticky; bottom: 0; align-items: center; background: var(--canvas); border-top: 1px solid var(--line); padding: 10px 0; }
+#mapStatus { flex: 1 1 10em; }
+.life-panel :focus-visible { scroll-margin-block: 72px 100px; }
+.life-panel [data-desktop-status], .life-panel li { overflow-wrap: anywhere; }
+@media (max-width: 470px) {
+  .life-panel { padding-inline: 13px; }
+  .life-panel nav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; }
+  .life-panel nav button { padding-inline: 2px; }
+  .motion-row { grid-template-columns: 4.2em minmax(0, 1fr) auto; gap: 6px; }
+  .motion-row input { grid-column: 1 / -1; }
+  #mapStatus:empty { display: none; }
+}

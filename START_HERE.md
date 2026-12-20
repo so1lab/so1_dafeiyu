@@ -1,8 +1,10 @@
 # 给 dsh-pet 装上桌面趣味交互扩展
 
-> **从守一的视频搜到 `so1_dafeiyu`？你找对地方了。** 新版已发布在 [dsh-pet-so1-interactions](https://github.com/so1lab/dsh-pet-so1-interactions)，可以直接升级，无需卸载或重复安装。
+> **从守一的视频搜到 `so1_dafeiyu`？你找对地方了。** 新版已发布在 [dsh-pet-so1-interactions](https://github.com/so1lab/dsh-pet-so1-interactions)，可以直接升级，无需先卸载。
 >
-> **[新版三步安装](https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md)** · **[下载新版](https://github.com/so1lab/dsh-pet-so1-interactions/releases)**　下方保留旧版说明和下载，方便对照视频。
+> **2.1.0-beta.3** · Windows · DSH **0.3.0-rc.4** 或 **0.2.2-rc.5** · dsh-pet **0.4.14** · Python **3.10+**。两库提供同一份安装包，只需安装一次。[本版源码](native-release/) · [新版 DSH 模型配置排错](https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md)
+>
+> **[新版三步安装](https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md)** · **[下载新版](https://github.com/so1lab/so1_dafeiyu/releases/download/v2.1.0-beta.3/dsh-pet-so1-interactions-2.1.0-beta.3-windows.zip)**　下方保留旧版说明和下载，方便对照视频。
 
 <img align="right" src="docs/game-mode/peek.png" width="138" alt="躲在蓝色光边旁偷看的大肥鱼">
 

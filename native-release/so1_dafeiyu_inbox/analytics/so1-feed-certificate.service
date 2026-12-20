@@ -1,0 +1,7 @@
+[Unit]
+Description=Renew the SO1 feed counter server certificate
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/so1-feed-counter/https.env
+ExecStart=/bin/sh /opt/so1-feed-counter/renew-feed-certificate.sh ${SO1_FEED_HOST}
