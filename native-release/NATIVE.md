@@ -1,6 +1,6 @@
 # SO1 桌面趣味交互扩展 · DSH 组合包
 
-**2.1.0-beta.3**　Windows 桌面版 DSH **0.3.0-rc.4** 或 **0.2.2-rc.5** · dsh-pet **0.4.14** · Python **3.10+**
+**2.1.0-beta.4**　Windows 桌面版 DSH **0.3.0-rc.4** 或 **0.2.2-rc.5** · dsh-pet **0.4.14** · Python **3.10+**
 
 先在同一个 desktop 配置中安装并启用 dsh-pet，确认可以正常显示桌宠。此包仅适配表中版本，不适用于独立绿色版。建议先备份大肥鱼仓库、交互数据和自定义动作。
 
@@ -8,14 +8,14 @@
 
 1. 将原生版 Windows ZIP 完整解压。保存工作，从系统托盘退出 DSH 和桌宠。
 2. 双击 `install-native.cmd`。检查目标目录与版本，输入 `Y`。安装器会校验本地 TGZ，把它留在当前配置的 `so1_dafeiyu/packages` 中，然后调用 DSH 自带的插件命令。完成后可以移走解压目录。
-3. 重启 DSH，右键桌宠 → 趣味交互 → 交互设置。应显示「DSH 组合包 2.1.0-beta.3」。打开「动作搭配」试试预览招手，再进入游戏模式试试探头和拖出。
+3. 重启 DSH，右键桌宠 → 趣味交互 → 交互设置。应显示「DSH 组合包 2.1.0-beta.4」。打开「动作搭配」试试预览招手，再进入游戏模式试试探头和拖出。
 
 ## 已有 TGZ 或交给智能体安装
 
 确认 Windows、DSH、Python 及 dsh-pet 版本，先做备份，关闭 DSH 后在保存安装包的固定目录执行。CLI 直接安装会保留对本地文件的引用，请保留该文件。未配置 dsh 命令时优先使用上述 Windows 安装器。
 
 ```powershell
-dsh plugin --profile desktop add ./dsh-pet-so1-interactions-2.1.0-beta.3.tgz --ignore-scripts
+dsh plugin --profile desktop add ./dsh-pet-so1-interactions-2.1.0-beta.4.tgz --ignore-scripts
 ```
 
 仅使用可信的预构建包。当前为本地兼容性测试包，请勿直接安装 Git 源码或假定 npm 上的同名包属于守一。此操作不需要把聊天、记忆、文件或 API 密钥发给安装者。

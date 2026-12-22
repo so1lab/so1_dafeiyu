@@ -95,3 +95,46 @@ h=harness({moveRef:7});h.tick(0);assert(!h.s.fishLife.owns);assert.equal(h.s.mov
 h=harness();h.tick(0);h.tick(180000,{quietMode:true});
 assert(h.calls.filter(x=>x[0]==='clip').every(x=>x[1]==='idle'));
 console.log('PASS life: 8-hour rhythm, offline restore, bounded states, task precedence, no repeated action, pause/resume, sleep/wake, manual priority, movement cancellation');
+
+// 屏幕中央、用户仍在操作电脑：原版随机链不能受 SO1 散步条件限制。
+const center=()=>({pos:{x:440,y:355},switchTo(name,once){this.anim=name;this.once=once;}});
+h=harness(center());h.tick(0,{idle:0});
+assert.equal(h.s.once,true,'待机必须有结束事件');
+h.s.handleEnded();assert.equal(h.s.anim,'upstream-random');
+h.tick(2000,{idle:0});assert.equal(h.s.anim,'upstream-random');
+h.tick(4000,{quietMode:true});assert.equal(h.s.anim,'idle');
+h.tick(6000,{quietMode:false});assert.equal(h.s.anim,'upstream-random');
+h.tick(8000,{fullscreen:true});assert.equal(h.s.anim,'idle');
+h.tick(10000,{fullscreen:false});assert.equal(h.s.anim,'upstream-random');
+h.s.fishTaskGuard={tokens:new Set(['delivery'])};
+h.s.playOnce('delivery');h.s.playIdle();assert.equal(h.s.anim,'delivery');
+h.s.fishTaskGuard.tokens.clear();h.s.playIdle();assert.equal(h.s.anim,'upstream-random');
+
+if(process.env.DSH_PET_HELPER){
+  const fs=require('node:fs'),path=require('node:path');
+  h=harness(center());
+  const {s,context}=h;
+  Object.assign(context,{PetSprite:function(){},AREAS:[],S:{
+    PET_REF_WIDTH:120,isEventAnim:()=>false,pick:a=>a[0],
+    rollKind:(_,weights,{fixed})=>fixed || !weights.move?'idle':'move',
+    planMove:()=>({startRatio:.5,startYRatio:.5,targetRatio:.3})
+  }});
+  for(const file of ['playback.js','motion.js']){
+    vm.runInContext(fs.readFileSync(path.join(process.env.DSH_PET_HELPER,'sprite',file),'utf8'),context);
+  }
+  for(const key of ['playIdle','handleEnded','tryMove','startMoveDrive','stopMove'])s[key]=context.PetSprite.prototype[key];
+  Object.assign(s,{weights:{move:1},stopPosFollow(){},currentCenterX:()=>500,currentCenterY:()=>400});
+  Object.assign(s.animations,{clicks:[],turn:[],drag:[],moves:{default:{leadSec:0,tailSec:0},actions:[{name:'native-walk'}]}});
+  h.tick(0,{idle:0});s.handleEnded();
+  assert.equal(s.anim,'native-walk');assert(s.pendingMove);
+  h.tick(2000,{idle:0});assert(s.pendingMove,'加载中不能取消原版路线');
+  const el={duration:4,currentTime:2};s.startMoveDrive(el);h.frame();
+  assert.deepEqual(s.pos,{x:340,y:355});
+  h.tick(4000,{idle:0});el.currentTime=4;h.frame();assert.deepEqual(s.pos,{x:240,y:355});
+  s.pet.fixedEnabled=true;s.handleEnded();assert.equal(s.anim,'idle');assert(!s.pendingMove);
+  s.pet.fixedEnabled=false;s.weights.move=0;s.handleEnded();assert.equal(s.anim,'idle');
+  s.weights.move=1;s.handleEnded();assert(s.pendingMove);
+  s.fishLife.hold();assert.equal(s.pendingMove,null);
+  s.playOnce('qq');s.playIdle();assert.equal(s.anim,'qq');
+  console.log('PASS upstream playIdle / tryMove / startMoveDrive, fixed and zero movement weight');
+}

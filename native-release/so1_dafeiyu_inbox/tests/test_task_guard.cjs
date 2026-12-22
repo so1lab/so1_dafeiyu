@@ -54,7 +54,7 @@ for(const enabled of [true,false]){
   apply('release','batch');assert.equal(s.fishTaskGuard.tokens.size,0);
   c.options={...c.options,busy:false,now:c.options.now+30000};
   vm.runInContext('('+pulse.toString()+')(core,options,{},walk)',c);
-  s.playIdle();assert.equal(s.anim,helper || enabled?'idle':'random','random/idle chain failed to resume after final release');
+  s.playIdle();assert.equal(s.anim,helper?'idle':'random','random/idle chain failed to resume after final release');
   // 显式动作不受随机门禁影响，取消/用户拖动仍能 stopMove。
   s.playOnce('manual');s.stopMove();assert.equal(s.anim,'manual');
 }
