@@ -1,6 +1,6 @@
 {
   "name": "dsh-pet-so1-interactions",
-  "version": "2.1.0-beta.4",
+  "version": "2.1.0-beta.5",
   "description": "SO1 桌面趣味交互扩展 · 给 dsh-pet 增加鼠标与窗口互动、游戏模式、文件仓库、桌面图标整理、交互记忆和可选 QQ 联动。",
   "author": "守一 · SO1",
   "license": "SEE LICENSE IN LICENSE",
@@ -54,7 +54,7 @@
   ],
   "engines": {
     "node": ">=22.12.0",
-    "dsh": "0.2.2-rc.5 || 0.3.0-rc.4"
+    "dsh": "0.2.2-rc.5 || 0.3.0-rc.4 || 0.3.0-rc.5"
   },
   "peerDependencies": {
     "dsh-pet": "0.4.14"

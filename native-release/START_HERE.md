@@ -1,6 +1,6 @@
 # 安装守一的 SO1 桌面趣味交互扩展
 
-Windows · DeepSeek Harness **0.3.0-rc.4** 或 **0.2.2-rc.5** · dsh-pet **0.4.14** · SO1 **2.1.0-beta.4**
+Windows · DeepSeek Harness **0.3.0-rc.5**、**0.3.0-rc.4** 或 **0.2.2-rc.5** · dsh-pet **0.4.14** · SO1 **2.1.0-beta.5**
 
 ## 给桌宠加上趣味交互
 
@@ -10,9 +10,9 @@ Windows · DeepSeek Harness **0.3.0-rc.4** 或 **0.2.2-rc.5** · dsh-pet **0.4.1
 请按 https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md 给我安装或升级守一的 SO1 趣味交互原生插件，保留我的角色、设置和记忆。
 ```
 
-保存当前工作。装好后请从托盘退出并重新打开 DSH，右键桌宠 → **趣味交互 → 交互设置**，确认「DSH 组合包 2.1.0-beta.4」。可以先试试游戏模式，鼠标靠近屏幕亮边，再把她拖回来。
+保存当前工作。装好后请从托盘退出并重新打开 DSH，右键桌宠 → **趣味交互 → 交互设置**，确认「DSH 组合包 2.1.0-beta.5」。可以先试试游戏模式，鼠标靠近屏幕亮边，再把她拖回来。
 
-**手动方式**　[下载 Windows ZIP](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.1.0-beta.4/dsh-pet-so1-interactions-2.1.0-beta.4-windows.zip)，退出 DSH 后全部解压，双击 `install-native.cmd`，核对信息后输入 Y。参阅[原生版指南](NATIVE.md)。
+**手动方式**　[下载 Windows ZIP](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.1.0-beta.5/dsh-pet-so1-interactions-2.1.0-beta.5-windows.zip)，退出 DSH 后全部解压，双击 `install-native.cmd`，核对信息后输入 Y。参阅[原生版指南](NATIVE.md)。
 
 ## 给安装智能体
 
@@ -28,10 +28,10 @@ $ErrorActionPreference = 'Stop'
 $py = Join-Path $env:LOCALAPPDATA 'Programs\DeepSeek Harness\resources\runtime\primary-runtime\dependencies\python\python.exe'
 if (!(Test-Path -LiteralPath $py)) { $py = (Get-Command python.exe -CommandType Application | Select-Object -First 1).Source }
 $scriptPath = Join-Path ([IO.Path]::GetTempPath()) ("so1-" + [guid]::NewGuid().ToString('N') + ".py")
-$url = 'https://raw.githubusercontent.com/so1lab/dsh-pet-so1-interactions/v2.1.0-beta.4/install-so1.py'
+$url = 'https://raw.githubusercontent.com/so1lab/dsh-pet-so1-interactions/v2.1.0-beta.5/install-so1.py'
 try {
     Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $scriptPath -TimeoutSec 60
-    if ((Get-FileHash -LiteralPath $scriptPath -Algorithm SHA256).Hash -ne 'd45561f4c5f8701d04b01ca54a51f918d6217a9baabca4c82837307005665cc0') { throw 'SO1 安装脚本校验失败' }
+    if ((Get-FileHash -LiteralPath $scriptPath -Algorithm SHA256).Hash -ne '6cbc5f2440c193d58845c53f5e390126c15bad45023d2e261af58aa37da8a08e') { throw 'SO1 安装脚本校验失败' }
     & $py -I -B -X utf8 $scriptPath --yes
     if ($LASTEXITCODE -ne 0) { throw 'SO1 安装未完成，请检查上方提示' }
 } finally {
@@ -43,6 +43,6 @@ try {
 
 - **版本不兼容**　当前仅支持本页列出的宿主版本和 Python 3.10+。请勿自动降级宿主或改动用户的其他插件。
 - **升级到 DSH 0.3.0-rc.4 后找不到官方模型？** 如果原来能用的 DeepSeek 消失，日志显示 `no adapter registered for provider "deepseek-official"`，请完全退出 DSH，备份 `%USERPROFILE%\.dsh\profiles\desktop\cordis.patch.yml`。仅当 `llm-deepseek` 的模型配置中存在旧字段 `imageMaxBytes` 且同一项没有 `imageTargetBytes` 时，将字段名改为 `imageTargetBytes`，保留数值和缩进。重启后检查模型列表。旧版 DSH 无需修改，插件安装器不会改写模型配置。
-- **无法访问 GitHub**　使用可信网络下载 [Release](https://github.com/so1lab/dsh-pet-so1-interactions/releases/tag/v2.1.0-beta.4) 的 Windows ZIP，核对 SHA256 后手动安装。
+- **无法访问 GitHub**　使用可信网络下载 [Release](https://github.com/so1lab/dsh-pet-so1-interactions/releases/tag/v2.1.0-beta.5) 的 Windows ZIP，核对 SHA256 后手动安装。
 - **已安装但没有菜单**　确认 dsh-pet 和 SO1 组合包均已启用，顺序为 dsh-pet 在前。完全退出并重新打开 DSH。不要同时运行两份桌宠宿主。
 - **升级与回退**　重复发送同一句话即可按 main 分支当前推荐版本升级。停用整个 SO1 组合包并重启可回到之前的桌宠。参阅[卸载与回退](NATIVE.md#与旧版共存)。

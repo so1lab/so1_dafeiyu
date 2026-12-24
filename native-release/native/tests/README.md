@@ -1,6 +1,6 @@
-# SO1 Interactions 2.1.0-beta.4 测试记录
+# SO1 Interactions 2.1.0-beta.5 测试记录
 
-测试环境为 Windows，使用 DSH 桌面程序附带的 0.3.0-rc.4 命令行、dsh-pet 0.4.14、Node.js 24.21.0 和 Python 3.12。所有安装操作都指向独立的 DSH_HOME。测试时没有向真实 QQ 账号发消息，也没有整理、移动或回收用户桌面文件。
+测试环境为 Windows，使用 DSH 桌面程序附带的 0.3.0-rc.5 命令行、dsh-pet 0.4.14、Node.js 24.21.0 和 Python 3.12。所有安装操作都指向独立的 DSH_HOME。测试时没有向真实 QQ 账号发消息，也没有整理、移动或回收用户桌面文件。
 
 可用环境变量 `SO1_TEST_DSH` 指向解压后的 DSH 程序目录。测试先建立网页会话，再读取受保护的桌宠配置。
 
@@ -29,5 +29,5 @@
 
 1. 在仓库根目录运行 `npm test`，逐个运行 `so1_dafeiyu_inbox/tests/test_*.py`。
 2. 用 `npm pack dsh-pet@0.4.14 --ignore-scripts` 获取原版。设置 `SO1_BUILD_PET` 为已解压的原版 package 目录。运行 `npm pack`。
-3. 在装有 DSH 的 Windows 测试机运行 `python -X utf8 native/tests/integration.py dsh-pet-0.4.14.tgz dsh-pet-so1-interactions-2.1.0-beta.4.tgz`。该脚本验证 DSH、隐藏设置窗口、卸载与旧版切换。动画七组、QQ 副本及 Windows 外层安装器是额外验收项。
-4. 用 `python -X utf8 scripts/package-windows.py dsh-pet-so1-interactions-2.1.0-beta.4.tgz` 打包 Windows ZIP。复测安装时使用隔离的 desktop 配置和测试数据。
+3. 在装有 DSH 的 Windows 测试机运行 `python -X utf8 native/tests/integration.py dsh-pet-0.4.14.tgz dsh-pet-so1-interactions-2.1.0-beta.5.tgz`。该脚本验证 DSH、隐藏设置窗口、卸载与旧版切换。动画七组、QQ 副本及 Windows 外层安装器是额外验收项。
+4. 用 `python -X utf8 scripts/package-windows.py dsh-pet-so1-interactions-2.1.0-beta.5.tgz` 打包 Windows ZIP。复测安装时使用隔离的 desktop 配置和测试数据。

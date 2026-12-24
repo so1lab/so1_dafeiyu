@@ -61,7 +61,7 @@
 > **从守一的视频找到这里？项目已迁移到 [dsh-pet-so1-interactions](https://github.com/so1lab/dsh-pet-so1-interactions)。**
 > 后续更新、安装包和[问题反馈](https://github.com/so1lab/dsh-pet-so1-interactions/issues)都在新仓库。已经装过旧版的朋友可以直接升级，无需先卸载。
 >
-> **2.1.0-beta.4** · Windows · DSH **0.3.0-rc.4** 或 **0.2.2-rc.5** · dsh-pet **0.4.14** · Python **3.10+**。本版修复桌宠空闲时不走动的问题。两库提供同一份安装包，只需安装一次。[本版源码](native-release/) · [新版 DSH 模型配置排错](https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md)
+> **2.1.0-beta.5** · Windows · DSH **0.3.0-rc.5**、**0.3.0-rc.4** 或 **0.2.2-rc.5** · dsh-pet **0.4.14** · Python **3.10+**。本版支持 DSH 0.3.0-rc.5，保留桌宠自由走动修复。两库提供同一份安装包，只需安装一次。[本版源码](native-release/) · [新版 DSH 模型配置排错](https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md)
 
 ## 一句话安装或升级
 
@@ -73,7 +73,7 @@
 
 安装完成后，保存工作，从系统托盘退出并重新打开 DSH。右键桌宠 → **趣味交互 → 交互设置**，查看原生组合包版本。
 
-**[新项目主页](https://github.com/so1lab/dsh-pet-so1-interactions)**　·　[安装要求与排错](https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md)　·　[下载新版 Windows 安装包](https://github.com/so1lab/so1_dafeiyu/releases/download/v2.1.0-beta.4/dsh-pet-so1-interactions-2.1.0-beta.4-windows.zip)
+**[新项目主页](https://github.com/so1lab/dsh-pet-so1-interactions)**　·　[安装要求与排错](https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md)　·　[下载新版 Windows 安装包](https://github.com/so1lab/so1_dafeiyu/releases/download/v2.1.0-beta.5/dsh-pet-so1-interactions-2.1.0-beta.5-windows.zip)
 
 ---
 

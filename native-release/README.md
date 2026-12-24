@@ -63,7 +63,7 @@
 
 为 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 增加丰富的桌面趣味交互能力。让桌宠能够感知鼠标、文件、窗口和消息，通过动作、表情、语言与真实桌面产生互动。保留原有角色与性格设置，支持用户自由搭配玩法和动作。
 
-**[下载 Windows 原生插件 ZIP](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.1.0-beta.4/dsh-pet-so1-interactions-2.1.0-beta.4-windows.zip)**　·　[版本与校验值](https://github.com/so1lab/dsh-pet-so1-interactions/releases/tag/v2.1.0-beta.4)　·　[安装排错](START_HERE.md)　·　[可选 QQ 联动](#接入-qq-私聊和群聊)
+**[下载 Windows 原生插件 ZIP](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.1.0-beta.5/dsh-pet-so1-interactions-2.1.0-beta.5-windows.zip)**　·　[版本与校验值](https://github.com/so1lab/dsh-pet-so1-interactions/releases/tag/v2.1.0-beta.5)　·　[安装排错](START_HERE.md)　·　[可选 QQ 联动](#接入-qq-私聊和群聊)
 
 ## 一句话安装
 
@@ -73,11 +73,11 @@
 请按 https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md 给我安装或升级守一的 SO1 趣味交互原生插件，保留我的角色、设置和记忆。
 ```
 
-适用版本为 Windows 桌面版 **DSH 0.3.0-rc.4** 或 **0.2.2-rc.5**、已启用的 **dsh-pet 0.4.14** 和 **Python 3.10+**（优先使用 DSH 自带版本）。当前为 **2.1.0-beta.4** 预发布版，尚未上架插件商店。基础体验无需 QQ。
+适用版本为 Windows 桌面版 **DSH 0.3.0-rc.5**、**0.3.0-rc.4** 或 **0.2.2-rc.5**、已启用的 **dsh-pet 0.4.14** 和 **Python 3.10+**（优先使用 DSH 自带版本）。当前为 **2.1.0-beta.5** 预发布版，尚未上架插件商店。基础体验无需 QQ。
 
-**本次更新**　修复开启趣味交互后桌宠不再自由走动的问题。空闲时沿用 dsh-pet 的移动权重和固定设置，送件、回复 QQ 等任务结束后恢复原版动作。若升级 DSH 后官方模型消失，请查看[模型配置迁移说明](START_HERE.md)。
+**本次更新**　新增 DSH 0.3.0-rc.5 安装支持。已经下载过旧版 ZIP 的用户请重新下载本版，或重发上方安装指令。空闲时沿用 dsh-pet 的移动权重和固定设置，送件、回复 QQ 等任务结束后恢复原版动作。若升级 DSH 后官方模型消失，请查看[模型配置迁移说明](START_HERE.md)。
 
-安装后保存工作，从托盘完全退出再打开 DSH。右键桌宠 → **趣味交互 → 交互设置**，检查「DSH 组合包 2.1.0-beta.4」。新装默认开启桌面观察与阶段规划，近期文件名可能进入模型请求，可在交互设置关闭。详见[数据与隐私](#数据与隐私)。
+安装后保存工作，从托盘完全退出再打开 DSH。右键桌宠 → **趣味交互 → 交互设置**，检查「DSH 组合包 2.1.0-beta.5」。新装默认开启桌面观察与阶段规划，近期文件名可能进入模型请求，可在交互设置关闭。详见[数据与隐私](#数据与隐私)。
 
 | 你在桌面上做什么 | 桌宠怎么回应 |
 | --- | --- |
@@ -96,7 +96,7 @@
 
 **手动安装或升级**　先备份仓库、交互数据与自定义动作。保存工作并从托盘退出 DSH 和桌宠。
 
-1. 下载 [Windows 原生插件 ZIP](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.1.0-beta.4/dsh-pet-so1-interactions-2.1.0-beta.4-windows.zip)，右键「全部解压」。GitHub 自动生成的 Source code 压缩包仅供开发。
+1. 下载 [Windows 原生插件 ZIP](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.1.0-beta.5/dsh-pet-so1-interactions-2.1.0-beta.5-windows.zip)，右键「全部解压」。GitHub 自动生成的 Source code 压缩包仅供开发。
 2. 双击 **`install-native.cmd`**，核对版本与目标路径，输入 **Y** 回车。安装完成后可以删除解压目录。
 3. 打开 DSH，右键桌宠 → **趣味交互 → 游戏模式**。鼠标移向屏幕边缘的亮条，等她探头，再把她拖回桌面。
 

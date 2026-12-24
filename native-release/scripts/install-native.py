@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tarfile
 
 
 def install(check=False, yes=False):
@@ -39,8 +40,15 @@ def install(check=False, yes=False):
         if not located:raise ValueError('找不到 DSH 命令行。请在 DSH 的应用菜单中管理 dsh 命令。')
         cli=Path(located)
     runtime=subprocess.check_output([str(cli),'--version'],text=True,timeout=25).strip()
-    if runtime not in ('0.2.2-rc.5', '0.3.0-rc.4'):
-        raise ValueError('检测到 DSH '+runtime+'。该测试包支持 0.2.2-rc.5 和 0.3.0-rc.4。')
+    # 使用已校验的插件清单作为唯一版本列表，避免安装器与宿主检查不一致。
+    with tarfile.open(package, 'r:gz') as archive:
+        manifest=json.load(archive.extractfile('package/package.json'))
+    versions=[v.strip() for v in manifest['engines']['dsh'].split('||')]
+    if manifest['name']!=name or manifest['version']!=meta['version'] or not all(
+        re.fullmatch(r'\d+\.\d+\.\d+(?:-rc\.\d+)?',v) for v in versions):
+        raise ValueError('插件名称、版本或 DSH 兼容列表不匹配，请重新下载完整安装包。')
+    if runtime not in versions:
+        raise ValueError('检测到 DSH '+runtime+'。该测试包支持 '+'、'.join(versions)+'。')
     print('SO1 桌面趣味交互扩展',meta['version'],'· DSH',runtime,'· dsh-pet',info['version'])
     print('目标',profile)
     if check:return
