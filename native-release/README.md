@@ -65,6 +65,14 @@
 
 **[下载 Windows 原生插件 ZIP](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.1.0-beta.5/dsh-pet-so1-interactions-2.1.0-beta.5-windows.zip)**　·　[版本与校验值](https://github.com/so1lab/dsh-pet-so1-interactions/releases/tag/v2.1.0-beta.5)　·　[安装排错](START_HERE.md)　·　[可选 QQ 联动](#接入-qq-私聊和群聊)
 
+### 源码预览 · 2.1.0-beta.15 隔空互动
+
+在支持摄像头的 Windows x64 电脑上，右键桌宠 → **趣味交互 → 隔空互动**，安装手势引擎并开启摄像头。张掌唤醒后，食指和拇指捏合可提起桌宠。想弹个脑瓜崩，就用拇指抵住中指，等光圈变金后弹开中指。
+
+关闭设置面板后识别仍会继续。要关闭摄像头，请重新打开面板并点 **停止识别**。[查看手势说明](NATIVE.md)
+
+> 以下一键安装和 ZIP 下载仍指向 beta.5，尚不包含隔空互动。
+
 ## 一句话安装
 
 把这一句发给能联网、能在本机运行命令的 DSH 或其他智能体。

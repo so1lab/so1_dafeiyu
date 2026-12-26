@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh"><meta charset=utf-8>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
+<title>隔空互动</title>
+<style>
+*{box-sizing:border-box}body{font:14px/1.6 "Microsoft YaHei UI",sans-serif;margin:22px;background:#f6f9ff;color:#142c4c}
+h1{font-size:21px;margin:0}small{color:#576c88;font-size:12px}section{background:white;border:1px solid #dee9f5;border-radius:16px;padding:13px 16px;margin:13px 0}
+p{margin:6px 0;font-size:13px}b{color:#195fc6}select,button{height:38px;border:1px solid #d4e0ef;border-radius:10px;background:white;padding:0 10px;color:inherit;font:inherit;cursor:pointer}
+div{display:flex;gap:7px;margin-top:12px}select{flex:1;min-width:0}button:disabled{opacity:.52;cursor:default}
+#toggle{background:#245fd2;color:white;width:100%;border:0;font-weight:600}#toggle.live{background:#983e49}
+output{display:block;margin:12px 0;color:#164b96;min-height:42px;font-size:13px}
+</style>
+<h1>隔空互动</h1><small>关闭窗口后摄像头仍运行，重新打开此页可停止。</small>
+<div><select aria-label="摄像头" id="cam"></select><button id="refresh">刷新</button></div>
+<section><p><b>张掌唤醒</b>　单手张开五指，保持约 0.35 秒。</p>
+<p><b>隔空抓取</b>　掌心光圈移到身上，变橙后食指与拇指捏合。移动手掌，松开放下。</p>
+<p><b>弹飞</b>　对准头或身体，中指弯曲抵住拇指，食指分开。金圈亮起后快速弹开中指。</p></section>
+<output id="status" aria-live="polite">正在检查手势引擎…</output>
+<button id="toggle" disabled>开启摄像头</button>
+<script src="hand-panel.js"></script></html>

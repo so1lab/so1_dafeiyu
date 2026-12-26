@@ -73,6 +73,9 @@ module.exports = function startInbox(pets,host,hostReady) {
   const showRecommendation=require('./feed.cjs')(pets,process.platform==='win32');
   ipcMain.on('inbox:feed-recommendation',e=>{if(senderPet(e))showRecommendation();});
   const occupied=pet=>pending>0 || walking.has(pet) || presenting.has(pet) || mouthHolds.has(pet);
+  if(process.platform==='win32')require('./hand-main.cjs')({
+    senderPet,python,busy:pet=>occupied(pet)||game.active(pet)||tidy.running(pet)
+  });
   const game=require('./game-mode.cjs')({life,senderPet,busy:pet=>occupied(pet)||tidy.running(pet)});
   const tidy=require('./desktop-tidy.cjs')({data,life,pets,senderPet,host,
     busy:pet=>occupied(pet)||game.active(pet),reduced:()=>config.reduced===true});

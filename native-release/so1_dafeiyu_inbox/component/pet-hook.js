@@ -6,6 +6,7 @@
   window.addEventListener('message',event=>{
     if(event.source===window && event.data?.type==='fish-chat-mischief' && typeof event.data.text==='string')
       courier.send('inbox:chat-mischief',event.data.text);
+    if(event.source===window && event.data?.type==='fish-hands')courier.send('inbox:hands');
     if(event.source===window && event.data?.type==='fish-game-mode')courier.send('inbox:game-mode');
     if(event.source===window && event.data?.type==='fish-life-fact')courier.send('inbox:life-fact',event.data.fact);
     if(event.source===window && event.data?.type==='fish-feed-recommendation')courier.send('inbox:feed-recommendation');

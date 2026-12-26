@@ -66,7 +66,7 @@ def prepare_release(root):
 def prepare_clips(root):
     """检查附带的素材，拦截未解压完整的 ZIP 和 Git LFS 指针。"""
     clips = {p.name: p.read_bytes() for p in (SOURCE.parent / "assets").glob("*.webm")}
-    required = {"歪头偷看", "啊呜等投喂", "啊呜吞件", "尾巴一扫", "蹑手蹑脚走路-桌面靠近循环"}
+    required = {"被提起来", "弹飞又爬起", "歪头偷看", "啊呜等投喂", "啊呜吞件", "尾巴一扫", "蹑手蹑脚走路-桌面靠近循环"}
     actions = json.loads((SOURCE / "actions.json").read_text("utf-8-sig"))
     if not isinstance(actions, dict) or not actions:
         raise ValueError("动作清单 actions.json 无效，请重新下载并完整解压。")

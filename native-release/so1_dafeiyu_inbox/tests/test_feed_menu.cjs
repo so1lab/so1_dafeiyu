@@ -23,13 +23,13 @@ const menu=context.S.mountContextMenu({tree:root,onAction:leaf=>{
 assert.equal(root.length,4);
 assert.deepEqual(Array.from(menu.tree,leaf=>leaf.label),['打开软件','投喂大肥鱼','查看余额','对话','趣味交互','动作']);
 const tools=menu.tree[4].children;
-assert.deepEqual(Array.from(tools,leaf=>leaf.label),['文件仓库','游戏模式','交互记忆','交互设置']);
+assert.deepEqual(Array.from(tools,leaf=>leaf.label),['文件仓库','游戏模式','隔空互动','交互记忆','交互设置']);
 assert.equal(tools[0].hint,'双击桌宠');
 menu.onAction(menu.tree[1]);
 for(const leaf of tools)menu.onAction(leaf);
 menu.onAction(existing);
-assert.equal(closed,5);
-assert.deepEqual(delivered,['fish-feed-recommendation','fish-open-warehouse','fish-game-mode','fish-memory-cabin','fish-life-settings','show-balance']);
+assert.equal(closed,6);
+assert.deepEqual(delivered,['fish-feed-recommendation','fish-open-warehouse','fish-game-mode','fish-hands','fish-memory-cabin','fish-life-settings','show-balance']);
 assert.deepEqual(Array.from(menu.tree[5].children,row=>row.label),['趣味动作','待机','其他已安装动作']);
 assert.equal(root[3].children.length,1);
 const previews=menu.tree[5].children[0].children;

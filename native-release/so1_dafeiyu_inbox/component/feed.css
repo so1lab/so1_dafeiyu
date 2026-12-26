@@ -4,7 +4,7 @@ p, h2 { margin: 0; }
 .fish-brand { padding: 0 2px 3px; }
 .fish-logo { width: 36px; height: 36px; flex-basis: 36px; background: #fff; }
 .offer {
-  padding: 21px 22px 18px;
+  padding: 15px 19px;
   color: #f4f8ff;
   background: radial-gradient(ellipse at 95% 6%, #28558e, transparent 63%), #122a47;
   border: 1px solid #254971;
@@ -17,21 +17,20 @@ p, h2 { margin: 0; }
   align-items: baseline;
   flex-wrap: wrap;
   column-gap: 15px;
-  margin: 10px 0 11px;
+  margin: 6px 0;
 }
 .saving span { color: #dceaff; font-size: 13px; }
 .saving strong { font: 650 clamp(30px, 8vw, 41px)/1.1 "Segoe UI", sans-serif; letter-spacing: -.04em; }
 .trial { color: #c3d6ef; font-size: 12px; }
 .facts, .contact { background: var(--surface); border: 1px solid #d9e3ef; border-radius: 13px; }
 .facts { padding: 11px 15px; }
-.price-intro, .discount { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
-.price-intro { justify-content: space-between; color: #173b66; }
-.facts strong { font-size: 17px; line-height: 1.4; white-space: nowrap; }
-.facts small { font-size: 12px; font-weight: 500; }
-.discount { margin-top: 4px; color: var(--muted); font-size: 13px; }
+.facts h2 { color: #173b66; font-size: 15px; }
+.discount { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 3px 8px; padding-top: 8px; color: var(--muted); font-size: 12px; }
+.discount h3 { margin: 0; color: var(--ink); font-size: 14px; }
+.video { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .range { white-space: nowrap; }
-.range b { color: #2457a5; font: 700 30px/1.15 "Segoe UI", sans-serif; letter-spacing: -.035em; }
-.price-note { color: var(--muted); font-size: 11px; }
+.range b { color: #2457a5; font: 700 27px/1.1 "Segoe UI", sans-serif; letter-spacing: -.035em; vertical-align: middle; }
+.video b { font-size: 40px; color: #115bcc; }
 .contact { display: flex; align-items: center; gap: 16px; padding: 13px 17px; }
 .qr {
   position: relative;

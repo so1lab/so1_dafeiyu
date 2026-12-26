@@ -34,7 +34,11 @@ module.exports=function taskGuard(operation,id) {
     });
   }
   const guard=s.fishTaskGuard;
-  if(operation==='acquire')guard.tokens.add(id);
+  if(operation==='acquire'){
+    guard.tokens.add(id);
+    // A real task takes precedence over a camera grab, even between camera frames.
+    if(s.fishHands && s.fishHands.id!==id)s.fishHands.cancel();
+  }
   if(operation==='release' && guard.tokens.delete(id) && !guard.tokens.size){
     const video=s.front===0?s.videoA:s.videoB;
     // 任务停在末帧时恢复空闲；仍在播放的收尾动作不提前打断。

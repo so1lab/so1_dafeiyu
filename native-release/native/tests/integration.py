@@ -30,7 +30,7 @@ def inspect_package(tar):
         names = package.getnames()
         assert all(n.startswith('package/') and '..' not in Path(n).parts for n in names)
         assert not any(re.search(r'\.(sqlite|db|log|jsonl|pyc|env|key)$|runtime.json|file-inbox|__pycache__|node_modules', n) for n in names)
-        assert sum(n.endswith('.webm') for n in names) == 17
+        assert sum(n.endswith('.webm') for n in names) == 19
         for n in ['native/index.mjs','native/runtime.py','native/dist/dsh-pet.LICENSE','cordis.patch.yml']:
             assert 'package/'+n in names
         client = package.extractfile('package/native/dist/client.js').read()

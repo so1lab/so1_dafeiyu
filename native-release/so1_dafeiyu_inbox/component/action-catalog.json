@@ -123,6 +123,8 @@
     {"name":"螃蟹走路-送件循环","source":"extension","bindings":["inbox"],"dialogue":"task","scene":"送件和回程位移配套"},
     {"name":"普通小跑-桌面靠近循环","source":"extension","bindings":["inbox"],"dialogue":"task","scene":"发现文件后靠近图标的步态"},
     {"name":"发现有文件","source":"extension","bindings":["inbox"],"dialogue":"task","scene":"新增桌面文件已被发现"},
+    {"name":"被提起来","source":"extension","bindings":["hands"],"dialogue":"task","scene":"隔空捏合时被提起，惊讶地晃动再露出不情愿的表情，松手后落地站稳"},
+    {"name":"弹飞又爬起","source":"extension","bindings":["hands"],"dialogue":"task","scene":"被隔空弹飞后翻滚落地，爬起来气呼呼跑回原位"},
     {"name":"歪头偷看","source":"extension","bindings":["inbox"],"dialogue":"task","scene":"游戏模式下从屏幕边缘悄悄探头，发现被注意后缩回"},
     {"name":"偷偷看文件","source":"extension","bindings":["inbox"],"dialogue":"task","scene":"到文件图标旁后蹲下观察"},
     {"name":"小小魔法-开合","source":"extension","bindings":["inbox"],"dialogue":"task","scene":"文件夹真实打开或关闭前配套施法"},

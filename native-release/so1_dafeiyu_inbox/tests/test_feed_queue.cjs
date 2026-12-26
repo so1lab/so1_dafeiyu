@@ -68,6 +68,7 @@ function fixture({bite = () => true, canDeliver = () => true, deliver, reduced =
     './analyze.cjs':Object.assign(async function* (paths) { for (const file of paths) yield {file}; },
       {desktopDialogue:noop}),
     './feed-pose.cjs':() => poses, './archive.cjs':archive,
+    './hand-main.cjs':()=>{},
     './game-mode.cjs':opts => { busy = () => opts.busy(pet); return {}; },
     './desktop-tidy.cjs':() => ({interrupt:noop, running:() => false}),
     './desktop-chat-mischief.cjs':{}, './qq-desktop-command.cjs':noop, './desktop-visit.cjs':noop,
