@@ -1,3 +1,7 @@
+# 2.1.0-beta.16 · DSH 0.4.0-rc.1
+
+Windows x64，dsh-pet 0.4.14。100 项 Node 测试、10 项手掌几何测试通过。使用独立 DSH_HOME 验证 ZIP 安装、插件启停、原版恢复、旧版迁移和隐藏 Electron 窗口（134 个动作、21 个搭配项）。本次没有在实际用户配置安装，也未实测摄像头或 QQ。隔离环境 pnpm 提示 Cordis 与其加载插件的 peer 版本不匹配，未阻断安装或启动。
+
 # SO1 Interactions 2.1.0-beta.5 测试记录
 
 测试环境为 Windows，使用 DSH 桌面程序附带的 0.3.0-rc.5 命令行、dsh-pet 0.4.14、Node.js 24.21.0 和 Python 3.12。所有安装操作都指向独立的 DSH_HOME。测试时没有向真实 QQ 账号发消息，也没有整理、移动或回收用户桌面文件。
