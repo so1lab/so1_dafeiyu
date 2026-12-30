@@ -10,8 +10,8 @@ import tempfile
 import urllib.request
 import zipfile
 
-VERSION = '2.1.0-beta.16'
-SHA256 = '5a67d49363a74db3d68021482c42c1d7f34d470ce7de1a10e188394097789191'
+VERSION = '2.1.0-beta.17'
+SHA256 = 'cd30f1e961d00da885b78b067cc6aa502f561e9ff5d9abc93a1c8e4c5921d6a8'
 BASE = 'dsh-pet-so1-interactions-' + VERSION
 URL = f'https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v{VERSION}/{BASE}-windows.zip'
 

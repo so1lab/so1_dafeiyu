@@ -32,7 +32,7 @@ module.exports = function desktopReactions(s, life, play) {
     if (!env?.visible || env.busy || env.quietMode || env.fullscreen || env.suspended ||
         life.held || life.pointer || s.fishTaskGuard?.tokens.size || s.fishGameToken ||
         s.fishTidyToken || s.fishDesktopVisitToken || s.fishQQReply || s.fishManualPreview ||
-        s.sleeping || s.frozen || s.dragState?.active || s.menuOpen || s.chatOpen || s.noteOpen ||
+        s.positionPickPending || s.sleeping || s.frozen || s.dragState?.active || s.menuOpen || s.chatOpen || s.noteOpen ||
         s.todoOpen || s.playback || s.pending || s.pendingMove || s.moveRef!=null || s.throwRef!=null || s.posFollow!=null ||
         s.workOn || (s.pet?.workStatusEnabled!==false && s.workState && !['success','error'].includes(s.workState)) ||
         ((s.whisperOn || s.bubbleOn) && !ownBubble())) return false;

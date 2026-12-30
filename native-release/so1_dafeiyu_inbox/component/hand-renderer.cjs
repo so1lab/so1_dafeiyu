@@ -10,7 +10,8 @@ module.exports=function installHands(create,guard,area,id){
   let held=null,flight=0,frame=null,last=performance.now(),lastValid=last;
   const own=()=>s.fishTaskGuard?.tokens.has(id);
   const other=()=>s.fishTaskGuard?.tokens.size>(own()?1:0);
-  const blocked=()=>other()||s.frozen||s.sleeping||s.dragState.active||s.menuOpen||s.chatOpen||
+  // The native position picker owns pointer input until the selection is resolved.
+  const blocked=()=>s.positionPickPending||other()||s.frozen||s.sleeping||s.dragState.active||s.menuOpen||s.chatOpen||
     s.todoOpen||s.playback||s.pet.fixedEnabled||s.fishGameToken||s.fishDesktopVisitToken||
     s.fishTidyToken||s.fishQQReply||s.fishManualPreview||s.posFollow!=null||s.workOn;
   function finish(interrupted=false){

@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 VERSION = "2.0.0-beta.5"
-TESTED_HOST = "0.4.14"
+TESTED_HOST = "0.4.15"
 SOURCE = Path(__file__).resolve().parent / "component"
 # 保留旧版运行目录及注入标记，让已有安装继续原位升级和卸载。
 HOOK = "  linuxPointer?.start();\n  petWindows.create();"

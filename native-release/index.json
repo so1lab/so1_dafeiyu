@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "title": {
+    "zh": "守一 · SO1 桌宠插件",
+    "en": "SO1 desktop pets"
+  },
+  "plugins": [
+    {
+      "name": "dsh-pet-so1-interactions",
+      "title": {
+        "zh": "SO1 桌面趣味交互 · 大肥鱼",
+        "en": "SO1 Interactions for dsh-pet"
+      },
+      "description": "Windows x64，beta.17 先启用 dsh-pet 0.4.15，beta.16 对应 0.4.14。支持隔空互动、游戏模式、文件仓库、桌面整理与 QQ 联动。默认开启桌面观察和阶段规划，近期文件名可能发给模型，可在交互设置中关闭。",
+      "metadata": {
+        "keywords": [
+          "大肥鱼",
+          "守一",
+          "SO1",
+          "so1_dafeiyu",
+          "dsh-pet",
+          "手势",
+          "隔空互动",
+          "桌面趣味交互"
+        ]
+      },
+      "icon": "so1_dafeiyu_inbox/component/dafeiyu-default.png",
+      "author": "守一 · SO1",
+      "homepage": "https://github.com/so1lab/dsh-pet-so1-interactions",
+      "repository": {
+        "url": "https://github.com/so1lab/dsh-pet-so1-interactions"
+      },
+      "versions": [
+        {
+          "version": "2.1.0-beta.17",
+          "publishTimestamp": 1798629678,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/so1lab/dsh-pet-so1-interactions",
+            "commit": "daf3ef685a47db9a37acee68846874684757ecb4"
+          },
+          "engines": {
+            "dsh": "0.2.2-rc.5 || 0.3.0-rc.4 || 0.3.0-rc.5 || 0.4.0-rc.1 || 0.4.0-rc.2"
+          }
+        },
+        {
+          "version": "2.1.0-beta.16",
+          "publishTimestamp": 1798374019,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/so1lab/dsh-pet-so1-interactions",
+            "commit": "1d15c72736786654c3be18376f7e86386cb6b6e7"
+          },
+          "engines": {
+            "dsh": "0.2.2-rc.5 || 0.3.0-rc.4 || 0.3.0-rc.5 || 0.4.0-rc.1"
+          }
+        }
+      ]
+    }
+  ]
+}

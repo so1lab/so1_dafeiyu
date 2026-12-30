@@ -56,7 +56,7 @@ module.exports = function lifePulse(createLife, env, saved, walk, installReactio
       life.fact('activity.requested',{runId:life.run.id,episodeId,clip,activity,phase,source,reason});
     };
     const home=brain.state.home, area=env.area;
-    if(home && area && env.enabled && !env.busy && !s.dragState.active && !s.frozen && !s.sleeping && s.moveRef===null && !s.pendingMove) {
+    if(home && area && env.enabled && !env.busy && !s.positionPickPending && !s.dragState.active && !s.frozen && !s.sleeping && s.moveRef===null && !s.pendingMove) {
       const x=Math.max(area.x,Math.min(area.x+area.width-s.size,home.rx*VIEW.w-s.halfW));
       const y=Math.max(area.y,Math.min(area.y+area.height-s.winH,home.ry*VIEW.h-s.halfH));
       s.sendBounds(x,y); s.customPos={rx:(x+s.halfW)/VIEW.w,ry:(y+s.halfH)/VIEW.h};
@@ -71,7 +71,7 @@ module.exports = function lifePulse(createLife, env, saved, walk, installReactio
       if(life.owns) s.stopMove();
       life.nativeIdle=false; life.owns=false; life.activity=null; life.phase=null;
     };
-    const blocked = () => life.held || life.env.suspended || s.frozen || s.sleeping ||
+    const blocked = () => s.positionPickPending || life.held || life.env.suspended || s.frozen || s.sleeping ||
       s.dragState.active || s.menuOpen || s.chatOpen || s.todoOpen || s.whisperOn || s.playback ||
       !!s.pendingMove || s.moveRef!=null || s.throwRef!=null || s.posFollow!=null ||
       (s.pet.workStatusEnabled !== false && s.workState && !['success','error'].includes(s.workState));

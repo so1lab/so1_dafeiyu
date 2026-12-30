@@ -63,17 +63,43 @@
 
 为 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 增加丰富的桌面趣味交互能力。让桌宠能够感知鼠标、文件、窗口和消息，通过动作、表情、语言与真实桌面产生互动。保留原有角色与性格设置，支持用户自由搭配玩法和动作。
 
-**[下载 Windows 原生插件 ZIP](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.1.0-beta.16/dsh-pet-so1-interactions-2.1.0-beta.16-windows.zip)**　·　[版本与校验值](https://github.com/so1lab/dsh-pet-so1-interactions/releases/tag/v2.1.0-beta.16)　·　[安装排错](START_HERE.md)　·　[可选 QQ 联动](#接入-qq-私聊和群聊)
+**[下载 Windows 原生插件 ZIP](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.1.0-beta.17/dsh-pet-so1-interactions-2.1.0-beta.17-windows.zip)**　·　[版本与校验值](https://github.com/so1lab/dsh-pet-so1-interactions/releases/tag/v2.1.0-beta.17)　·　[安装排错](START_HERE.md)　·　[可选 QQ 联动](#接入-qq-私聊和群聊)
 
-### 新版发布 · 2.1.0-beta.16 隔空互动
+### 2.1.0-beta.17 · 适配「指定位置」
 
-已在 DSH **0.4.0-rc.1** 和 dsh-pet **0.4.14** 上验证安装、启停与旧版迁移。[测试记录](native/tests/README.md)
+请先启用 **dsh-pet 0.4.15**。在新版桌宠上选点时，隔空手势、游戏模式和自主互动会让出控制权。仍使用 dsh-pet 0.4.14 的用户请保留 [beta.16](https://github.com/so1lab/dsh-pet-so1-interactions/releases/tag/v2.1.0-beta.16)。
+
+如果已配置 DSH 命令行，也可以在 Windows 终端执行以下命令安装或升级。完成后从托盘退出并重新打开 DSH。
+
+```powershell
+dsh plugin --profile desktop add dsh-pet-so1-interactions@2.1.0-beta.17
+```
+
+### 隔空互动
+
+已在 DSH **0.4.0-rc.2** 和 dsh-pet **0.4.15** 上验证安装、启停与旧版迁移。[测试记录](native/tests/README.md)
 
 在支持摄像头的 Windows x64 电脑上，右键桌宠 → **趣味交互 → 隔空互动**，安装手势引擎并开启摄像头。张掌唤醒后，食指和拇指捏合可提起桌宠。想弹个脑瓜崩，就用拇指抵住中指，保持食指分开，等光圈变金后快速弹开中指。
 
 关闭设置面板后识别仍会继续。要关闭摄像头，请重新打开面板并点 **停止识别**。[查看手势说明](NATIVE.md)
 
 > 隔空互动按需开启，推荐 Python 3.12。摄像头画面在本机处理，不保存。两个仓库的 ZIP 内容相同，只需安装一次。
+
+## 在 DSH 里搜索安装
+
+先在 Windows x64 上安装并启用 **dsh-pet 0.4.15**，确认原桌宠能运行。以下步骤适用于带有「自定义插件索引」的 DSH 桌面版，找不到这个选项时，可用下方一句话安装或 Windows ZIP。
+
+1. 打开 **插件 → 实验性插件 → 自定义插件索引**，开启后进入 **发现 → 添加索引源**。
+2. 粘贴下面的地址。每个 DSH 配置只需添加一次。
+
+   ```text
+   https://raw.githubusercontent.com/so1lab/dsh-pet-so1-interactions/main/index.json
+   ```
+
+3. 选择 **守一 · SO1 桌宠插件**，搜索 **大肥鱼**、**SO1** 或 **dsh-pet-so1-interactions**。打开详情，核对来源和版本后点 **安装**。当前索引指向固定提交的 Windows 预构建包，需要 Git 和 GitHub 网络连接。
+4. 保存工作，从托盘退出并重启 DSH，右键桌宠查看 **趣味交互**。如果卡片显示「已安装」，请进入已安装的组合包查看版本，无需重复安装。
+
+这是守一维护的社区索引，使用 [DSH 的自定义插件索引功能](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/plugin-market.zh.md)。首次安装默认开启桌面观察和阶段规划，近期文件名可能进入模型请求，可在交互设置关闭。
 
 ## 一句话安装
 
@@ -83,11 +109,11 @@
 请按 https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md 给我安装或升级守一的 SO1 趣味交互原生插件，保留我的角色、设置和记忆。
 ```
 
-适用版本为 Windows 桌面版 **DSH 0.4.0-rc.1**、**0.3.0-rc.5**、**0.3.0-rc.4** 或 **0.2.2-rc.5**、已启用的 **dsh-pet 0.4.14** 和 **Python 3.10+**（优先使用 DSH 自带版本）。当前为 **2.1.0-beta.16** 预发布版，尚未上架插件商店。基础体验无需 QQ。
+适用版本为 Windows 桌面版 **DSH 0.4.0-rc.2**、**0.4.0-rc.1**、**0.3.0-rc.5**、**0.3.0-rc.4** 或 **0.2.2-rc.5**、已启用的 **dsh-pet 0.4.15** 和 **Python 3.10+**（优先使用 DSH 自带版本）。当前为 **2.1.0-beta.17** 预发布版，可通过 SO1 社区索引安装。基础体验无需 QQ。
 
-**本次更新**　新增 DSH 0.4.0-rc.1 安装支持。已经下载过旧版 ZIP 的用户请重新下载本版，或重发上方安装指令。空闲时沿用 dsh-pet 的移动权重和固定设置，送件、回复 QQ 等任务结束后恢复原版动作。若升级 DSH 后官方模型消失，请查看[模型配置迁移说明](START_HERE.md)。
+**本次更新**　新增 DSH 0.4.0-rc.2 安装支持。已经下载过旧版 ZIP 的用户请重新下载本版，或重发上方安装指令。空闲时沿用 dsh-pet 的移动权重和固定设置，送件、回复 QQ 等任务结束后恢复原版动作。若升级 DSH 后官方模型消失，请查看[模型配置迁移说明](START_HERE.md)。
 
-安装后保存工作，从托盘完全退出再打开 DSH。右键桌宠 → **趣味交互 → 交互设置**，检查「DSH 组合包 2.1.0-beta.16」。新装默认开启桌面观察与阶段规划，近期文件名可能进入模型请求，可在交互设置关闭。详见[数据与隐私](#数据与隐私)。
+安装后保存工作，从托盘完全退出再打开 DSH。右键桌宠 → **趣味交互 → 交互设置**，检查「DSH 组合包 2.1.0-beta.17」。新装默认开启桌面观察与阶段规划，近期文件名可能进入模型请求，可在交互设置关闭。详见[数据与隐私](#数据与隐私)。
 
 | 你在桌面上做什么 | 桌宠怎么回应 |
 | --- | --- |
@@ -106,7 +132,7 @@
 
 **手动安装或升级**　先备份仓库、交互数据与自定义动作。保存工作并从托盘退出 DSH 和桌宠。
 
-1. 下载 [Windows 原生插件 ZIP](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.1.0-beta.16/dsh-pet-so1-interactions-2.1.0-beta.16-windows.zip)，右键「全部解压」。GitHub 自动生成的 Source code 压缩包仅供开发。
+1. 下载 [Windows 原生插件 ZIP](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.1.0-beta.17/dsh-pet-so1-interactions-2.1.0-beta.17-windows.zip)，右键「全部解压」。GitHub 自动生成的 Source code 压缩包仅供开发。
 2. 双击 **`install-native.cmd`**，核对版本与目标路径，输入 **Y** 回车。安装完成后可以删除解压目录。
 3. 打开 DSH，右键桌宠 → **趣味交互 → 游戏模式**。鼠标移向屏幕边缘的亮条，等她探头，再把她拖回桌面。
 
@@ -167,7 +193,7 @@
 
 ## 接入 QQ 私聊和群聊
 
-需要 Windows 版 DeepSeek Harness（DSH）、同一 `desktop` 配置下正常运行的 dsh-pet、可对话的模型和 Python 3.10+。QQ 扩展安装器已适配 `@tencent-connect/dsh-qqbot@0.5.5`，早期桌面联动曾在 dsh-pet 0.4.9 验证。本包安装器要求 0.4.14，本次未实测真实 QQ 消息。
+需要 Windows 版 DeepSeek Harness（DSH）、同一 `desktop` 配置下正常运行的 dsh-pet、可对话的模型和 Python 3.10+。QQ 扩展安装器已适配 `@tencent-connect/dsh-qqbot@0.5.5`，早期桌面联动曾在 dsh-pet 0.4.9 验证。本包安装器要求 0.4.15，本次未实测真实 QQ 消息。
 
 1. 在 DSH 左侧打开 **插件 → 添加插件**，输入 `@tencent-connect/dsh-qqbot@0.5.5`，安装并启动。已有插件时先核对版本。
 2. 打开 DSH 左下角的 **设置 → QQ 机器人**，用手机 QQ 扫码连接。已有 QQ 机器人凭据时也可在 DSH 页面手动填入。绑定由手机 QQ 或 DSH 页面完成。

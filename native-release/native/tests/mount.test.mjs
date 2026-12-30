@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {mount,locate,name} from '../index.mjs';
 
-const location={root:process.cwd(),version:'0.4.14'};
+const location={root:process.cwd(),version:'0.4.15'};
 const ready=async()=>({path:join(process.cwd(),'native','test.js')});
 function mock(){
   const calls=[];
@@ -19,21 +19,29 @@ test('仅接管同一 profile 中已启用且顺序正确的 dsh-pet',t=>{
   const pet=join(profile,'node_modules','dsh-pet');
   mkdirSync(pet,{recursive:true});
   const entry=join(pet,'package.json');
-  writeFileSync(entry,JSON.stringify({name:'dsh-pet',version:'0.4.14'}));
+  writeFileSync(entry,JSON.stringify({name:'dsh-pet',version:'0.4.15'}));
   const select=bundles=>writeFileSync(join(profile,'package.json'),JSON.stringify({dsh:{profile:{bundles}}}));
   for(const list of [[name],['dsh-pet'],[name,'dsh-pet']]){
     select(list);assert.throws(()=>locate(entry));
   }
   select(['dsh-pet',name]);
-  assert.equal(locate(entry).version,'0.4.14');
+  assert.equal(locate(entry).version,'0.4.15');
 });
 test('成功启动时只注册一次，使用同一个 Cordis 生命周期',async()=>{
   const {ctx,calls,load}=mock();
   await mount(ctx,location,ready,load);
   assert.equal(calls.length,2);assert.match(calls[0],/native\/test.js$/);assert.match(calls[1],/native/);
 });
+test('旧客户端不能接管新版宿主，未验证版本只启动原版',async()=>{
+  for(const version of ['0.4.14','0.4.16']){
+    const {ctx,calls,load}=mock();
+    await mount(ctx,{...location,version},ready,load);
+    assert.match(calls[1],/lib\/index.js$/);
+    assert.match(calls[2],/fallback/);
+  }
+});
 test('缺 Python、构建失败或版本不符时回退原宿主',async()=>{
-  for(const version of ['0.4.14','0.4.15']){
+  for(const version of ['0.4.15','0.4.16']){
     const {ctx,calls,load}=mock();
     await mount(ctx,{...location,version},async()=>{throw Error('Python')},load);
     assert.match(calls[0],/回退/);assert.match(calls[1],/lib\/index.js$/);assert.match(calls[2],/fallback/);

@@ -8,7 +8,7 @@ const {geometry,evaluate,travel,strideFor}=require('./archive.cjs').motion;
 
 function prepare(id,idle){
   const s=sprites[0];
-  if(s.dragState.active || s.frozen || s.sleeping || s.playback || s.pet.fixedEnabled ||
+  if(s.positionPickPending || s.dragState.active || s.frozen || s.sleeping || s.playback || s.pet.fixedEnabled ||
      s.fishTaskGuard?.tokens.size || !idle)return null;
   s.fishGameToken=id;
   const hit=s.hitRect;

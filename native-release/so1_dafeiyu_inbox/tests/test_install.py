@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory() as tmp:
     helper = root / "runtime/electron-helper"
     (helper / "sprite").mkdir(parents=True)
     (root / "lib").mkdir()
-    (root / "package.json").write_text(json.dumps({"name": "dsh-pet", "version": "0.4.14"}), encoding="utf-8")
+    (root / "package.json").write_text(json.dumps({"name": "dsh-pet", "version": "0.4.15"}), encoding="utf-8")
     files = {
         root / "lib/index.js": '''async function handleDesktopRoutes(deps, input) { return null; }
 const {readFileSync,writeFileSync,renameSync,mkdirSync,unlinkSync}=require('node:fs');
@@ -64,7 +64,7 @@ module.exports={chat,handleDesktopRoutes,calls:()=>calls};
     assert before == snapshot()
     pkg = root / "package.json"
     original = pkg.read_bytes()
-    pkg.write_text('{"name":"dsh-pet","version":"0.4.15"}', encoding="utf-8")
+    pkg.write_text('{"name":"dsh-pet","version":"0.4.16"}', encoding="utf-8")
     before = snapshot()
     assert "0.4.15" in invoke(root, "--install", expected=1)
     assert before == snapshot()
@@ -233,7 +233,7 @@ with tempfile.TemporaryDirectory() as tmp:
     helper = root / "runtime/electron-helper"
     (helper / "sprite").mkdir(parents=True)
     (root / "lib").mkdir()
-    (root / "package.json").write_text(json.dumps({"name": "dsh-pet", "version": "0.4.14"}), encoding="utf-8")
+    (root / "package.json").write_text(json.dumps({"name": "dsh-pet", "version": "0.4.15"}), encoding="utf-8")
     files = {
         root / "lib/index.js": '''async function handleDesktopRoutes(deps, input) { return null; }
 async function generateWith(ctx, llm, sel, request) {}

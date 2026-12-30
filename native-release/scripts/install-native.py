@@ -27,10 +27,10 @@ def install(check=False, yes=False):
     profile=home/'profiles/desktop'
     pet=profile/'node_modules/dsh-pet'
     if not (pet/'package.json').is_file():
-        raise ValueError('请先在 DSH 桌面端安装并启用 dsh-pet@0.4.14')
+        raise ValueError('请先在 DSH 桌面端安装并启用 dsh-pet@0.4.15')
     info=json.loads((pet/'package.json').read_text('utf-8-sig'))
-    if info['name']!='dsh-pet' or info['version']!='0.4.14':
-        raise ValueError('此版本要求 dsh-pet 0.4.14。未修改桌宠。')
+    if info['name']!='dsh-pet' or info['version']!='0.4.15':
+        raise ValueError('此版本要求 dsh-pet 0.4.15。未修改桌宠。')
     bundles=json.loads((profile/'package.json').read_text('utf8'))['dsh']['profile']['bundles']
     if 'dsh-pet' not in bundles or (name in bundles and bundles.index(name)<bundles.index('dsh-pet')):
         raise ValueError('请先启用 dsh-pet，再启用 SO1。')

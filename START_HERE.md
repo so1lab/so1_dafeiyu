@@ -2,9 +2,9 @@
 
 > **从守一的视频搜到 `so1_dafeiyu`？你找对地方了。** 新版已发布在 [dsh-pet-so1-interactions](https://github.com/so1lab/dsh-pet-so1-interactions)，可以直接升级，无需先卸载。
 >
-> **2.1.0-beta.16** · Windows · DSH **0.4.0-rc.1**、**0.3.0-rc.5**、**0.3.0-rc.4** 或 **0.2.2-rc.5** · dsh-pet **0.4.14** · Python **3.10+**。本版支持 DSH 0.4.0-rc.1，保留桌宠自由走动修复。两库提供同一份安装包，只需安装一次。[本版源码](native-release/) · [新版 DSH 模型配置排错](https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md)
+> **2.1.0-beta.17** · Windows · DSH **0.4.0-rc.2**、**0.4.0-rc.1**、**0.3.0-rc.5**、**0.3.0-rc.4** 或 **0.2.2-rc.5** · dsh-pet **0.4.15** · Python **3.10+**。本版支持 DSH 0.4.0-rc.2，保留桌宠自由走动修复。两库提供同一份安装包，只需安装一次。[本版源码](native-release/) · [新版 DSH 模型配置排错](https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md)
 >
-> **[新版三步安装](https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md)** · **[下载新版](https://github.com/so1lab/so1_dafeiyu/releases/download/v2.1.0-beta.16/dsh-pet-so1-interactions-2.1.0-beta.16-windows.zip)**　下方保留旧版说明和下载，方便对照视频。
+> **[新版三步安装](https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md)** · **[下载新版](https://github.com/so1lab/so1_dafeiyu/releases/download/v2.1.0-beta.17/dsh-pet-so1-interactions-2.1.0-beta.17-windows.zip)**　下方保留旧版说明和下载，方便对照视频。
 
 <img align="right" src="docs/game-mode/peek.png" width="138" alt="躲在蓝色光边旁偷看的大肥鱼">
 
@@ -20,7 +20,7 @@
 
 ## 先确认适合这台电脑
 
-- Windows 桌面版 DeepSeek Harness（DSH）中已安装 **dsh-pet 0.4.14**，能正常显示桌宠。独立绿色版、其他版本和其他系统未适配。
+- Windows 桌面版 DeepSeek Harness（DSH）中已安装 **dsh-pet 0.4.15**，能正常显示桌宠。独立绿色版、其他版本和其他系统未适配。
 - 已安装 [Python 3.10 或更高版本](https://www.python.org/downloads/windows/)。不需要 Git、Node.js 或 QQ 账号。
 - 这个版本通过安装器接入桌宠。安装会更新四处宿主入口和随包动作。升级前请先备份「大肥鱼仓库」、`file-inbox` 和自行替换过的同名动作素材。
 - 新装默认开启桌面观察和阶段规划。最近经历里的文件名可能进入模型请求，可以在「趣味交互 → 交互设置」关闭。请先了解[数据与隐私](so1_dafeiyu_inbox/README.md#数据与隐私)。
@@ -48,7 +48,7 @@
 ```text
 请给我已有的 dsh-pet 安装 so1_dafeiyu 基础趣味交互。
 按 https://github.com/so1lab/so1_dafeiyu/blob/v2.0.0-beta.3/START_HERE.md 下载对应的 Windows ZIP 并核对 SHA256。
-先检查 Windows、Python 3.10+、DSH 的实际 profile 和 dsh-pet 0.4.14。完整解压，在 so1_dafeiyu_inbox 运行 install.py --check，必要时指定实际插件路径。版本、路径或接入点不匹配就停止并告诉我原因。
+先检查 Windows、Python 3.10+、DSH 的实际 profile 和 dsh-pet 0.4.15。完整解压，在 so1_dafeiyu_inbox 运行 install.py --check，必要时指定实际插件路径。版本、路径或接入点不匹配就停止并告诉我原因。
 保留角色、聊天、设置、仓库与记忆，不配置 QQ，不投放或回收真实文件。
 请先提醒我保存工作。若退出 DSH 会中断本次对话，先告诉我在哪里双击 setup.cmd 完成剩余步骤。否则等 DSH 和桌宠完全退出后，用同一路径执行 install.py --install 并重启 DSH。
 核对右键「趣味交互 → 游戏模式」能否进入和退出。请分开报告安装结果与实际验证过的操作。

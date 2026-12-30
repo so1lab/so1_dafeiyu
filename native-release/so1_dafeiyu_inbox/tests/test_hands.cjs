@@ -54,6 +54,10 @@ test('真实任务抢占、跟手位移、飞行结束和销毁不残留令牌',
     setInterval(){},clearInterval(){},area});
   vm.runInContext('('+install+')('+create+','+guard+',area,"token")',ctx);
   const next=(f,n)=>{while(n--){now+=33;s.fishHands.accept(hand(f),false);if(frame)frame(now);}};
+  s.positionPickPending=true;
+  next(open,16);next(close,5);assert.equal(s.anim,undefined);
+  assert.equal(s.fishHands.accept(hand(open),false).state,'busy');
+  s.positionPickPending=false;
   next(open,16);next(close,5);assert.equal(s.anim,'提起');next({...close,px:.62},10);
   assert(s.pos.x>530);
   vm.runInContext('('+guard+')("acquire","qq")',ctx);

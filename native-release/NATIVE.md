@@ -1,6 +1,6 @@
 # SO1 桌面趣味交互扩展 · DSH 组合包
 
-**2.1.0-beta.16**　Windows 桌面版 DSH **0.4.0-rc.1**、**0.3.0-rc.5**、**0.3.0-rc.4** 或 **0.2.2-rc.5** · dsh-pet **0.4.14** · Python **3.10+**
+**2.1.0-beta.17**　Windows 桌面版 DSH **0.4.0-rc.2**、**0.4.0-rc.1**、**0.3.0-rc.5**、**0.3.0-rc.4** 或 **0.2.2-rc.5** · dsh-pet **0.4.15** · Python **3.10+**
 
 先在同一个 desktop 配置中安装并启用 dsh-pet，确认可以正常显示桌宠。此包仅适配表中版本，不适用于独立绿色版。建议先备份大肥鱼仓库、交互数据和自定义动作。
 
@@ -16,14 +16,14 @@
 
 1. 将原生版 Windows ZIP 完整解压。保存工作，从系统托盘退出 DSH 和桌宠。
 2. 双击 `install-native.cmd`。检查目标目录与版本，输入 `Y`。安装器会校验本地 TGZ，把它留在当前配置的 `so1_dafeiyu/packages` 中，然后调用 DSH 自带的插件命令。完成后可以移走解压目录。
-3. 重启 DSH，右键桌宠 → 趣味交互 → 交互设置。应显示「DSH 组合包 2.1.0-beta.16」。打开「动作搭配」试试预览招手，再进入游戏模式试试探头和拖出。
+3. 重启 DSH，右键桌宠 → 趣味交互 → 交互设置。应显示「DSH 组合包 2.1.0-beta.17」。打开「动作搭配」试试预览招手，再进入游戏模式试试探头和拖出。
 
 ## 已有 TGZ 或交给智能体安装
 
 确认 Windows、DSH、Python 及 dsh-pet 版本，先做备份，关闭 DSH 后在保存安装包的固定目录执行。CLI 直接安装会保留对本地文件的引用，请保留该文件。未配置 dsh 命令时优先使用上述 Windows 安装器。
 
 ```powershell
-dsh plugin --profile desktop add ./dsh-pet-so1-interactions-2.1.0-beta.16.tgz --ignore-scripts
+dsh plugin --profile desktop add ./dsh-pet-so1-interactions-2.1.0-beta.17.tgz --ignore-scripts
 ```
 
 仅使用可信的预构建包。当前为本地兼容性测试包，请勿直接安装 Git 源码或假定 npm 上的同名包属于守一。此操作不需要把聊天、记忆、文件或 API 密钥发给安装者。
@@ -50,5 +50,5 @@ dsh plugin --profile desktop remove dsh-pet-so1-interactions
 
 - 接入层使用 Cordis 的 bundle、配置覆盖和生命周期。Web 端在构建时复用 dsh-pet 的 MIT 客户端，替换模块注册名并保留许可。宿主只在启动时从本地 dsh-pet 生成独立副本，保存在 profile 的 `so1_dafeiyu/native/<版本指纹>`，每份约 83 MiB。副本不写回原版目录。启动复用前校验内容，角色动作、文件拖放、记忆与 QQ 路由仍依赖对应版本的内部接口。
 - 若 Python 不可用或副本准备失败，会尝试加载原先的 dsh-pet。出现冲突或缺少依赖时停用 SO1 并重启，检查版本、插件顺序及 DSH 日志中的 `[SO1]`。停用期间不删除旧缓存。运行时不会自动替你下载 Python。
-- 构建需要 Windows、Node.js 24、npm、Python 3.10+ 和原版 npm dsh-pet 0.4.14。将 `SO1_BUILD_PET` 设为原版目录，执行 `npm pack` 生成 TGZ。构建脚本检查上游客户端哈希。运行 `npm test`，并分别运行 `so1_dafeiyu_inbox/tests/test_*.py`。
-- 隔离验证可运行 `python -X utf8 native/tests/integration.py <dsh-pet-0.4.14.tgz> <SO1.tgz>`。需要默认路径安装的 DSH 和已有的桌宠 Electron。脚本只修改临时 profile，启动本机回环 Web 服务和隐藏的 Electron 测试窗口，不使用真实账号或整理桌面。
+- 构建需要 Windows、Node.js 24、npm、Python 3.10+ 和原版 npm dsh-pet 0.4.15。将 `SO1_BUILD_PET` 设为原版目录，执行 `npm pack` 生成 TGZ。构建脚本检查上游客户端哈希。运行 `npm test`，并分别运行 `so1_dafeiyu_inbox/tests/test_*.py`。
+- 隔离验证可运行 `python -X utf8 native/tests/integration.py <dsh-pet-0.4.15.tgz> <SO1.tgz>`。需要默认路径安装的 DSH 和已有的桌宠 Electron。脚本只修改临时 profile，启动本机回环 Web 服务和隐藏的 Electron 测试窗口，不使用真实账号或整理桌面。

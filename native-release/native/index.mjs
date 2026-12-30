@@ -58,7 +58,7 @@ export async function mount(ctx,location,build=prepare,load=url=>import(url)) {
   ctx.effect(()=>()=>control.abort(),'SO1 runtime preparation');
   let host,mode;
   try {
-    if (location.version!=='0.4.14') throw Error('暂未适配 dsh-pet '+location.version);
+    if (location.version!=='0.4.15') throw Error('暂未适配 dsh-pet '+location.version);
     const prepared=await build(location,control.signal);
     if(control.signal.aborted)return;
     host=await load(pathToFileURL(prepared.path).href);
@@ -82,7 +82,7 @@ export async function apply(ctx) {
   try {
     location=locate(fileURLToPath(import.meta.resolve('dsh-pet/package.json')));
   }catch(e){
-    throw Error('SO1 需要先安装并启用 dsh-pet@0.4.14。'+e.message);
+    throw Error('SO1 需要先安装并启用 dsh-pet@0.4.15。'+e.message);
   }
   return mount(ctx,location);
 }

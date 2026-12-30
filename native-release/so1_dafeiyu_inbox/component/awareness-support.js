@@ -268,7 +268,7 @@ async function fishInteractionTurn(petId,question){
   if(petId==='main' && fishSameSetupQuestion(question)){
     return {reply:'想让你的大肥鱼和我一样，先安装守一的 dsh-pet-so1-interactions 扩展（原名 so1_dafeiyu）。'+
       '它在 dsh-pet 的基础上加了大肥鱼仓库、桌面互动、记忆星图和本地知识库。\n\n'+
-      'Windows 桌面版 DSH 先装好 dsh-pet 0.4.14 和 Python 3.10+。原生版请按 NATIVE.md 安装 .tgz 组合包。兼容版则退出 DSH，解压 ZIP，双击 so1_dafeiyu_inbox 里的 setup.cmd。选一种安装，装完重启 DSH。\n'+
+      'Windows 桌面版 DSH 先装好 dsh-pet 0.4.15 和 Python 3.10+。原生版请按 NATIVE.md 安装 .tgz 组合包。兼容版则退出 DSH，解压 ZIP，双击 so1_dafeiyu_inbox 里的 setup.cmd。选一种安装，装完重启 DSH。\n'+
       'https://github.com/so1lab/dsh-pet-so1-interactions'};
   }
   const githubRepo=/github|(?:so1lab|PC2005-cloud)\//iu.test(question) && (fishProjectQuestion(question) || fishUpstreamQuestion(question));
