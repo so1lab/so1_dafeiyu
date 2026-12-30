@@ -14,7 +14,6 @@
   <nav aria-label="设置类别">
     <button type="button" data-page="games" aria-pressed="true">玩法管理</button>
     <button type="button" data-page="behavior" aria-pressed="false">自主互动</button>
-    <button type="button" data-page="persona" aria-pressed="false">互动风格</button>
     <button type="button" data-page="motions" aria-pressed="false">动作搭配</button>
   </nav>
   <main>
@@ -41,7 +40,7 @@
         <label><input type="checkbox" data-feature="chatPrank" disabled>聊天触发恶作剧</label>
         <small>坏心眼整理会将散落文件移入回收站。另开聊天触发后，特定调侃也会启动整理。</small>
       </fieldset>
-      <p class="note">在聊天框输入「/趣味 报价表在哪」查询交互记忆。普通聊天沿用 dsh-pet 的记忆和性格。</p>
+      <p class="note">对话、人设和记忆沿用原桌宠设置。</p>
     </section>
     <section id="motions" hidden>
       <fieldset class="reaction-editor">
@@ -75,22 +74,7 @@
       <div data-state role="status"></div>
       <div data-planner></div>
       <div class="life-actions"><button type="button" data-replan>重新规划</button> <button type="button" data-resume hidden>继续刚才的小活动</button></div>
-      <details class="life-history"><summary>最近经历</summary><ol data-history></ol></details>
-      <small>开启 DeepSeek 规划后，会发送简要状态和近期经历用于安排行为。</small>
-    </section>
-    <section id="persona" hidden>
-      <form id="personaForm">
-        <label for="personaText">互动风格</label>
-        <small id="personaScope">只影响偷看文件的生成台词，留空跟随原桌宠。</small>
-        <select id="styles" aria-label="选择风格"><option value="">跟随原桌宠</option><option>俏皮可爱</option><option>傲娇毒舌</option><option>温柔体贴</option><option>一本正经</option><option value="custom">自定义</option></select>
-        <textarea maxlength="1200" id="personaText" rows="9" aria-describedby="personaScope" disabled></textarea>
-        <div class="life-actions">
-          <button type="submit" id="personaSave" class="primary" disabled>保存风格</button>
-          <button type="button" id="personaReset" disabled>恢复默认</button>
-          <button type="button" id="personaReload">重新读取</button>
-        </div>
-        <p id="personaStatus" role="status"></p>
-      </form>
+      <small>开启规划后会向模型发送当前活动、可选动作与空闲时长等即时状态。</small>
     </section>
   </main>
 </body>

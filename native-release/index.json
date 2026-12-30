@@ -11,7 +11,7 @@
         "zh": "SO1 桌面趣味交互 · 大肥鱼",
         "en": "SO1 Interactions for dsh-pet"
       },
-      "description": "Windows x64，beta.17 先启用 dsh-pet 0.4.15，beta.16 对应 0.4.14。支持隔空互动、游戏模式、文件仓库、桌面整理与 QQ 联动。默认开启桌面观察和阶段规划，近期文件名可能发给模型，可在交互设置中关闭。",
+      "description": "Windows x64，需启用 dsh-pet 0.4.15。独立交互版提供隔空手势、游戏模式、文件仓库、图标整理和可选 QQ 动画。沿用原桌宠聊天配置。默认启用桌面观察，文件片段可能发送给模型，可在交互设置中关闭。",
       "metadata": {
         "keywords": [
           "大肥鱼",
@@ -31,6 +31,18 @@
         "url": "https://github.com/so1lab/dsh-pet-so1-interactions"
       },
       "versions": [
+        {
+          "version": "2.2.0-beta.1",
+          "publishTimestamp": 1798640355,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/so1lab/dsh-pet-so1-interactions",
+            "commit": "0fab7c2f8e9fd6d4d52e341dbce7fb83a96a4cb5"
+          },
+          "engines": {
+            "dsh": "0.2.2-rc.5 || 0.3.0-rc.4 || 0.3.0-rc.5 || 0.4.0-rc.1 || 0.4.0-rc.2"
+          }
+        },
         {
           "version": "2.1.0-beta.17",
           "publishTimestamp": 1798629678,

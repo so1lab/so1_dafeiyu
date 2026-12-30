@@ -30,6 +30,7 @@ def inspect_package(tar):
         names = package.getnames()
         assert all(n.startswith('package/') and '..' not in Path(n).parts for n in names)
         assert not any(re.search(r'\.(sqlite|db|log|jsonl|pyc|env|key)$|runtime.json|file-inbox|__pycache__|node_modules', n) for n in names)
+        assert not any(Path(n).name.startswith(('memory','knowledge','pet-memory','awareness-','persona-','experience.','warehouse_memory','import_knowledge')) for n in names)
         assert sum(n.endswith('.webm') for n in names) == 19
         for n in ['native/index.mjs','native/runtime.py','native/dist/dsh-pet.LICENSE','cordis.patch.yml']:
             assert 'package/'+n in names
@@ -108,8 +109,14 @@ def check(pet, bundle, lab):
                     from urllib.parse import quote
                     mime,video=fetch('/dsh-pet-7340/thumb/main/'+quote('歪头偷看.webm'))
                     assert mime=='video/webm' and video==(ext/'so1_dafeiyu_inbox/assets/歪头偷看.webm').read_bytes()
-                    req=urllib.request.Request(base+'/dsh-pet-7340/life-persona',data=b'{"id":"main"}',headers={'Content-Type':'application/json'})
-                    with browser.open(req,timeout=4) as result: assert json.load(result)['ok']
+                    missing = None
+                    for route in ('so1-unknown-probe','life-persona','life-awareness','life-memory-suggest'):
+                        req=urllib.request.Request(base+'/dsh-pet-7340/'+route,data=b'{}',headers={'Content-Type':'application/json'})
+                        try:
+                            with browser.open(req, timeout=4):raise AssertionError(route)
+                        except urllib.error.HTTPError as e:
+                            if missing is None:missing=e.code
+                            assert e.code==missing and e.code in (400,404,405), e
                 print('real DSH boot:',client,'OK')
             finally:
                 if proc.poll() is None:proc.terminate()
@@ -121,6 +128,13 @@ def check(pet, bundle, lab):
     boot(True)
     cache=profile/'so1_dafeiyu/native'
     runtime,=cache.iterdir()
+    # Only the interaction routes and relocated profile name may differ.
+    body=(runtime/'lib/index.js').read_bytes()
+    left, tail=body.split(b'/* BEGIN inbox analysis */')
+    _,right=tail.split(b'/* END inbox analysis */')
+    upstream=(host/'lib/index.js').read_bytes()
+    assert left+right==upstream.replace(b'profile: profileNameFrom(PACKAGE_ROOT) ?? ""',b'profile: "so1-test"')
+    print('Host chat, persona and memory pipeline byte-identical')
     # Simulate the manager removing/re-adding a bundle in this temporary profile.
     manifest=profile/'package.json'
     both=manifest.read_bytes()
@@ -155,9 +169,9 @@ def check(pet, bundle, lab):
     assert len(variants)==2
     legacy=next(p for p in variants if p!=runtime)
     assert json.loads((legacy/'runtime/electron-helper/dsh-pet-inbox-v2/runtime.json').read_text())['legacy']
-    assert (legacy/'lib/index.js').read_bytes().count(b'/* BEGIN fish QQ group */')==1
+    assert (legacy/'lib/index.js').read_bytes().count(b'/* BEGIN fish QQ group */')==0
     assert (legacy/'runtime/electron-helper/main.js').read_bytes().count(b'// dsh-pet-inbox v2')==1
-    print('legacy migration OK, one QQ bridge and one desktop loader')
+    print('legacy migration OK, no chat hooks, one desktop loader')
 
 
 if __name__=='__main__':

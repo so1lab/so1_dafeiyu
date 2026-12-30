@@ -1,4 +1,4 @@
-"""Connect the desktop animation to Tencent dsh-qqbot 0.5.5 text delivery."""
+"""Connect the desktop animation to Tencent dsh-qqbot 0.5.5/0.5.6 text delivery."""
 
 import argparse
 import json
@@ -15,109 +15,22 @@ def replace_once(text, old, new):
     return text.replace(old, new, 1)
 
 
-def patch_inbound(text, pair_owner=False):
-    # Upgrade transports already patched for group replies in place.
-    text = text.replace('beginGroupReply', 'beginQQReply').replace('finishGroupReply', 'finishQQReply')
-    text = text.replace('sendImmediateReply', 'sendReplyAtAnimationTap')
-    if pair_owner and "Symbol.for('so1.dafeiyu.qq.private-chat')" not in text:
-        anchor = '    // ── 组装 agentBody（下载结果经 mwState.downloadedFiles 提供） ──'
-        private = """    // One allowlisted QQ account can opt in to the native desktop pet conversation.
-    const access = config.access;
-    if (scope === 'c2c' && access?.c2cMode === 'allowlist' &&
-        access.c2cAllow?.length === 1 && access.c2cAllow[0] === msg.senderId) {
-        const text = String(msg.content ?? '').trim();
-        if (!text) {
-            await bot.sendText(replyTarget, '大肥鱼的私聊入口目前只接收文字。');
-            return;
-        }
-        const petChat = globalThis[Symbol.for('so1.dafeiyu.qq.private-chat')];
-        let reply;
-        try {
-            if (typeof petChat === 'function') reply = await petChat(text.slice(0, 2000));
-        } catch {
-            logger.warn('大肥鱼私聊处理失败');
-        }
-        await bot.sendText(replyTarget, reply?.ok && reply.text?.trim()
-            ? [...reply.text].slice(0, 1800).join('')
-            : '这会儿我没接上桌面的大肥鱼，过会儿再戳我一下。');
-        logger.info(reply?.ok ? '大肥鱼私聊回复已送达' : '大肥鱼私聊未生成回复');
+def patch_inbound(text, desktop=False):
+    # Leave the original bot in charge of every chat.
+    if "so1.dafeiyu.qq.private-chat" in text or "so1.dafeiyu.qq.group-chat" in text:
+        raise ValueError("已有个人 QQ 桥接，请保留原配置，或先还原官方 QQ 插件。")
+    imp = 'import { beginQQReply, isDesktopTidyCommand, replyToDesktopTidy } from "./so1-qq-group-delivery.mjs";\n'
+    if imp not in text:
+        text = imp + text
+    anchor = '    const agentBody = assembleAgentBody(msg, mwState, scope, logger);'
+    command = """    if (isDesktopTidyCommand(config, msg)) {
+        await replyToDesktopTidy(bot, replyTarget, logger);
         return;
     }
 """
-        text = replace_once(text, anchor, private+anchor)
-    # The locally paired owner goes through native pet chat and sends directly from inbound.
-    if "Symbol.for('so1.dafeiyu.qq.private-chat')" in text:
-        sent = ("        await bot.sendText(replyTarget, reply?.ok && reply.text?.trim()\n"
-                "            ? [...reply.text].slice(0, 1800).join('')\n"
-                "            : '这会儿我没接上桌面的大肥鱼，过会儿再戳我一下。');")
-        after_send = ("        const hasReply = Boolean(reply?.ok && reply.text?.trim());\n"
-                       "        const finishPrivateReply = hasReply ? beginQQReply(replyTarget) : undefined;\n"
-                       "        try {\n"
-                       "            const delivered = hasReply ? qqReplyReceipt(replyTarget) : undefined;\n"
-                       "            await bot.sendText(replyTarget, hasReply\n"
-                       "                ? [...reply.text].slice(0, 1800).join('')\n"
-                       "                : '这会儿我没接上桌面的大肥鱼，过会儿再戳我一下。');\n"
-                       "            delivered?.();\n"
-                       "        } finally {\n"
-                       "            finishPrivateReply?.();\n"
-                       "        }")
-        before_send = ("        const hasReply = Boolean(reply?.ok && reply.text?.trim());\n"
-                       "        if (hasReply) await waitForOwnerReplyAnimation();\n"
-                       "        await bot.sendText(replyTarget, hasReply\n"
-                       "            ? [...reply.text].slice(0, 1800).join('')\n"
-                       "            : '这会儿我没接上桌面的大肥鱼，过会儿再戳我一下。');")
-        pending = ('        if (hasReply && !mwState.fishOwnerQueued) await waitForOwnerReplyAnimation();\n'
-                   '        await bot.sendText(replyTarget, hasReply\n'
-                   "            ? [...reply.text].slice(0, 1800).join('')\n"
-                   "            : '这会儿我没接上桌面的大肥鱼，过会儿再戳我一下。');")
-        now = ("        await sendReplyAtAnimationTap(bot, replyTarget, hasReply\n"
-               "            ? [...reply.text].slice(0, 1800).join('')\n"
-               "            : reply?.reason === 'timeout' ? '这次模型回得有点慢，没生成完整答复。'\n"
-               "                : '这会儿我没接上桌面的大肥鱼，过会儿再戳我一下。', hasReply && !mwState.fishOwnerQueued);")
-        if now not in text:
-            if pending in text:
-                text = replace_once(text, pending, now)
-            else:
-                baseline = next((block for block in (after_send, before_send) if block in text), sent)
-                text = replace_once(text, baseline,
-                                    "        const hasReply = Boolean(reply?.ok && reply.text?.trim());\n"+now)
-        opened = "    const access = config.access;\n    if (scope === 'c2c' && access?.c2cMode === 'allowlist' &&\n        access.c2cAllow?.length === 1 && access.c2cAllow[0] === msg.senderId) {"
-        text = replace_once(text, opened, '    if (isPairedOwner(config, msg)) {')
-        text = replace_once(text, "        const petChat = globalThis[Symbol.for('so1.dafeiyu.qq.private-chat')];",
-                            "        const started = Date.now();\n"
-                            "        const petChat = globalThis[Symbol.for('so1.dafeiyu.qq.private-chat')];")
-        text = replace_once(text, '        const hasReply = Boolean(reply?.ok && reply.text?.trim());',
-                            '        const generated = Date.now();\n'
-                            '        const hasReply = Boolean(reply?.ok && reply.text?.trim());')
-        text = replace_once(text, "        logger.info(reply?.ok ? '大肥鱼私聊回复已送达' : '大肥鱼私聊未生成回复');",
-                            "        logger.info(`[fish-qq-owner] ${hasReply ? 'sent' : 'fallback'} modelMs=${generated-started} totalMs=${Date.now()-started} queued=${!!mwState.fishOwnerQueued}`);")
-        tidy = """        if (isDesktopTidyCommand(config, msg)) {
-            await replyToDesktopTidy(bot, replyTarget, logger);
-            return;
-        }
-"""
-        text = replace_once(text, '        const started = Date.now();', tidy+'        const started = Date.now();')
-    text = text.replace('import { beginQQReply, isPairedOwner, needsFullGroupAgent, sendReplyAtAnimationTap, sendQuickGroupReply } from "./so1-qq-group-delivery.mjs";\n', '')
-    for old in ('beginQQReply','beginQQReply, qqReplyReceipt','beginQQReply, waitForOwnerReplyAnimation',
-                'beginQQReply, isPairedOwner, waitForOwnerReplyAnimation'):
-        text = text.replace('import { '+old+' } from "./so1-qq-group-delivery.mjs";\n', '')
-    text = replace_once(text, 'import { createUserMessage }',
-                        'import { beginQQReply, isDesktopTidyCommand, isPairedOwner, needsFullGroupAgent, replyToDesktopTidy, sendReplyAtAnimationTap, sendQuickGroupReply } from "./so1-qq-group-delivery.mjs";\nimport { createUserMessage }')
-    session = '    // ── 获取或创建会话 ──'
-    group = """    if (scope === 'group') {
-        const quickChat = globalThis[Symbol.for('so1.dafeiyu.qq.group-chat')];
-        if (typeof quickChat === 'function' && !needsFullGroupAgent(msg, mwState)) {
-            await sendQuickGroupReply(bot, replyTarget,
-                () => quickChat(String(msg.content ?? ''), agentBody, config.groupPrompt), logger);
-            clearGroupHistory(config.appId, msg.groupOpenid ?? msg.senderId);
-            return;
-        }
-        if (needsFullGroupAgent(msg, mwState)) {
-            void bot.sendText(replyTarget, '我先查一下，查到就回你。').catch(() => {});
-        }
-    }
-"""
-    text = replace_once(text, session, group+session)
+    text = text.replace(command, '')
+    if desktop:
+        text = replace_once(text, anchor, command + anchor)
     if 'const finishQQReply = beginQQReply(replyTarget);' in text:
         return text
     start = text.index('    record.agent.followup(message);')
@@ -154,6 +67,13 @@ def patch_sender(text, buffered=False):
                        '                delivered?.();')
         marker = "        const delivered = tag === 'sendMarkdown' ? qqReplyReceipt(target) : undefined;"
         timed = "        if (tag === 'sendMarkdown') await waitForGroupReplyTap(target);"
+    # 0.5.6 carries a frozen reply target instead of the mutable session record.
+    if buffered and "this.bot.sendMarkdown(this.target, chunk)" in text:
+        line = line.replace("this.record.replyTarget", "this.target")
+        replacement = replacement.replace("this.record.replyTarget", "this.target")
+    if not buffered and "async send(target, text, tag)" in text:
+        line = line.replace("record.replyTarget", "target")
+        replacement = replacement.split('\n',1)[1]
     if timed not in text:
         text = replace_once(text, line, replacement)
         text = replace_once(text, marker, marker+'\n'+timed)
@@ -169,76 +89,14 @@ def patch_streaming(text):
     return replace_once(text, sent, block)
 
 
-def patch_owner_queue(text, pair_owner):
-    header = 'import { buildCommandList }'
-    text = text.replace('import { isPairedOwner } from "../transport/so1-qq-group-delivery.mjs";\n', '')
-    text = replace_once(text, header,
-                        'import { isPairedOwner, needsFullGroupAgent } from "../transport/so1-qq-group-delivery.mjs";\n'+header)
-    old = """    bot.use(concurrencyGuard({
-        strategy: 'merge',
-        maxQueue: config.maxQueue,
-        maxProcessingMs: config.processingTimeoutMs,
-    }));
-    // 10. C2C 输入状态指示
-    bot.use(typingIndicator());"""
-    new = """    const generalGuard = concurrencyGuard({
-        strategy: 'merge',
-        maxQueue: config.maxQueue,
-        maxProcessingMs: config.processingTimeoutMs,
-    });
-    // Paired private conversations keep each message and show typing even while queued.
-    const ownerGuard = concurrencyGuard({
-        strategy: 'queue',
-        maxQueue: config.maxQueue,
-        maxProcessingMs: config.processingTimeoutMs,
-        onDrop: ctx => ctx.bot.sendText(ctx.replyTarget, '我还有几条在回，这条可以等我回完再发一次。'),
-    });
-    const ownerTyping = typingIndicator();
-    bot.use((ctx, next) => {
-        if (!isPairedOwner(config, ctx.message)) return generalGuard(ctx, next);
-        const received = Date.now();
-        return ownerTyping(ctx, () => ownerGuard(ctx, () => {
-            ctx.state.fishOwnerQueued = Date.now() - received >= 750;
-            return next();
-        }));
-    });
-    // 10. C2C 输入状态指示
-    bot.use(typingIndicator({ predicate: ctx => !isPairedOwner(config, ctx.message) }));"""
-    text = replace_once(text, old, new) if 'const generalGuard = concurrencyGuard({' not in text else text
-    guard = """    const ownerTyping = typingIndicator();
-    bot.use((ctx, next) => {
-        if (!isPairedOwner(config, ctx.message)) return generalGuard(ctx, next);"""
-    prioritized = """    // A long research turn must not hold up ordinary questions in the same group.
-    const quickGroupGuard = concurrencyGuard({
-        strategy: 'queue', maxQueue: config.maxQueue, maxProcessingMs: config.processingTimeoutMs,
-    });
-    const ownerTyping = typingIndicator();
-    bot.use((ctx, next) => {
-        if (ctx.message.kind === 'group' && !ctx.message.refMsgIdx &&
-            typeof globalThis[Symbol.for('so1.dafeiyu.qq.group-chat')] === 'function' &&
-            !needsFullGroupAgent(ctx.message, ctx.state)) return quickGroupGuard(ctx, next);
-        if (!isPairedOwner(config, ctx.message)) return generalGuard(ctx, next);"""
-    if 'const isOwnerQQMessage =' not in text:
-        text = replace_once(text, guard, prioritized)
-        text = text.replace('    const ownerTyping = typingIndicator();',
-                            '    const isOwnerQQMessage = message => isPairedOwner(config, message);\n'
-                            '    const ownerTyping = typingIndicator();')
-        text = text.replace('!isPairedOwner(config, ctx.message)', '!isOwnerQQMessage(ctx.message)')
-    enabled = '    const isOwnerQQMessage = message => isPairedOwner(config, message);'
-    disabled = '    const isOwnerQQMessage = () => false;'
-    return text.replace(disabled, enabled) if pair_owner else text.replace(enabled, disabled)
-
-
-def install(root, pair_owner=False):
+def install(root, desktop=False):
     metadata = json.loads((root/'package.json').read_text(encoding='utf-8'))
-    if (metadata.get('name'), metadata.get('version')) != ('@tencent-connect/dsh-qqbot', '0.5.5'):
-        raise ValueError('此接入已验证 @tencent-connect/dsh-qqbot 0.5.5')
+    if metadata.get('name') != '@tencent-connect/dsh-qqbot' or metadata.get('version') not in ('0.5.5', '0.5.6'):
+        raise ValueError('需要 @tencent-connect/dsh-qqbot 0.5.5 或 0.5.6')
     directory = root/'lib/transport'
-    paired = pair_owner or b"Symbol.for('so1.dafeiyu.qq.private-chat')" in (directory/'inbound.js').read_bytes()
-    patches = {'inbound.js': lambda text: patch_inbound(text, paired), 'outbound.js': patch_sender,
+    patches = {'inbound.js': lambda text: patch_inbound(text, desktop), 'outbound.js': patch_sender,
                'outbound-buffer.js': lambda text: patch_sender(text, buffered=True),
-               'streaming-writer.js': patch_streaming,
-               '../gateway/middleware-setup.js': lambda text: patch_owner_queue(text, paired)}
+               'streaming-writer.js': patch_streaming}
     original = {name: (directory/name).read_bytes() for name in patches}
     modified = {name: patch(original[name].decode('utf-8').replace('\r\n', '\n')).encode('utf-8')
                 for name, patch in patches.items()}
@@ -261,6 +119,6 @@ def install(root, pair_owner=False):
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('plugin', type=Path)
-    cli.add_argument('--pair-owner', action='store_true', help='enable desktop memory for the only allowlisted QQ account')
+    cli.add_argument('--desktop-control',action='store_true',help='仅允许单一白名单账号发起桌面规整')
     args = cli.parse_args()
-    install(args.plugin, args.pair_owner)
+    install(args.plugin, args.desktop_control)

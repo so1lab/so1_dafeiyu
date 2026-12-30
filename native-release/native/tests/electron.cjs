@@ -65,7 +65,7 @@ app.whenReady().then(async()=>{
   for(let i=0;i<45 && !await js('!!window.fishFeatures?.compatible');i++)await delay(100);
   assert.ok(await js('window.fishFeatures.compatible && window.petBridge && window.fishFeatures.drop'));
   assert.ok(ipcMain.listenerCount('inbox:game-mode')>0);
-  assert.ok(ipcMain.listenerCount('inbox:memory-open')>0);
+  assert.ok(ipcMain.listenerCount('inbox:memory-open')===0);
   assert.ok(ipcMain.listenerCount('inbox:library')>0);
   let panel;
   for(let i=0;i<40;i++){
@@ -76,7 +76,9 @@ app.whenReady().then(async()=>{
   assert.ok(panel);
   const opts=await panel.webContents.executeJavaScript('window.fishSettings?.options()');
   assert.ok(opts,'settings API must return the active role');
-  assert.match(opts.edition,/DSH 组合包 2\.1/);
+  assert.equal(await panel.webContents.executeJavaScript('typeof window.fishSettings.persona'), 'undefined');
+  assert.equal(await panel.webContents.executeJavaScript('document.getElementById("persona")===null'), true);
+  assert.match(opts.edition,/DSH 组合包 2\.2/);
   await delay(450);
   assert.match(await panel.webContents.executeJavaScript('document.getElementById("scope").textContent'),/DSH 组合包/);
   assert.ok(opts.clips.length>100);assert.equal(opts.lines.headPat,'测试台词');
@@ -176,7 +178,7 @@ app.whenReady().then(async()=>{
   assert.equal(await js('sprites[0].fishTaskGuard.tokens.size'),0);
   cp.spawn=spawn;pet.isVisible=visible;
   assert.ok(BrowserWindow.getAllWindows().every(w=>!w.isVisible()));
-  assert.ok(fs.existsSync(path.join(data,'memory.sqlite')));
+  assert.ok(!fs.existsSync(path.join(data,'memory.sqlite')));
   assert.ok(fs.existsSync(path.join(tmp,'warehouse','照片图片')));
   assert.ok(fs.existsSync(path.join(tmp,'warehouse','视频')));
   return {clips:opts.clips.length,roles:Object.keys(opts.roles).length};

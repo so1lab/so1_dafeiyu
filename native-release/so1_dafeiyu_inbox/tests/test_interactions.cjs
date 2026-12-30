@@ -44,7 +44,7 @@ test('角色隔离、回退和重新加载',async()=>{
   api.update('cat',{flags:{drop:false},prompt:'温柔',mapping:{bite:'眨眼'}});
   assert.equal(actionsFor(b).bite.clip,'眨眼');
   assert.equal(allows(b,'drop'),false);assert.equal(allows(a,'drop'),true);
-  assert.equal(api.style('main'),'');assert.equal(api.style('cat'),'温柔');
+  assert.equal(api.style,undefined);assert.equal(api.update('cat').prompt,undefined);
   assert.throws(()=>api.update('cat',{mapping:{bite:'../evil'}}));
   create(pets,JSON.parse(JSON.stringify(config)),()=>{},[]);
   await new Promise(setImmediate);
@@ -55,7 +55,7 @@ test('写盘失败保留原角色设置',async()=>{
   const api=create(new Map([['cat',p]]),{},()=>{throw Error('disk')},[]);
   await new Promise(setImmediate);
   assert.throws(()=>api.update('cat',{flags:{qq:false},prompt:'new'}));
-  assert.equal(allows(p,'qq'),true);assert.equal(api.style('cat'),'');
+  assert.equal(allows(p,'qq'),true);assert.equal(api.style,undefined);
 });
 
 test('鼠标与窗口默认启用，缺少素材的角色不会重启待机或借用其他角色的动作',async()=>{
@@ -112,7 +112,7 @@ test('新玩法与原有设置独立保存，渲染端只收到本角色的动�
   const result=again.update('cat',{lines:{headPat:'   '}});
   assert.equal(result.mapping.bite,'眨眼');
   assert.equal(result.mapping.headPat,'眨眼');
-  assert.equal(result.prompt,'既有人设');
+  assert.equal(result.prompt,undefined);assert.equal(config.interactionProfiles.cat.prompt,'既有人设');
   assert.equal(result.lines.windowPeek,text);
   assert.equal(window.fishFeatures.reactions.headPat.line,'');
   assert.equal(window.fishFeatures.mouseGreeting,false);

@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-VERSION = "2.0.0-beta.5"
+VERSION = "2.2.0-beta.1"
 TESTED_HOST = "0.4.15"
 SOURCE = Path(__file__).resolve().parent / "component"
 # 保留旧版运行目录及注入标记，让已有安装继续原位升级和卸载。
@@ -34,9 +34,9 @@ def atomic_write(path, data):
 def component_files():
     """两种安装方式共用同一份组件清单，不读取用户版本目录。"""
     files = {p.name: p.read_bytes() for p in SOURCE.iterdir() if p.is_file() and p.name != "runtime.json"}
-    required = ("main.cjs", "knowledge.cjs", "interactions.cjs", "actions.json", "game-mode.cjs",
+    required = ("main.cjs", "interactions.cjs", "actions.json", "game-mode.cjs",
                 "game-core.cjs", "game-dock.html", "game-preload.js", "warehouse.py", "worker.py",
-                "pet-hook.js", "feed-pose.cjs", "archive.cjs", "desktop-tidy.cjs", "pet-memory.cjs", "library.cjs",
+                "pet-hook.js", "feed-pose.cjs", "archive.cjs", "desktop-tidy.cjs", "library.cjs",
                 "desktop-reactions.cjs", "window-encounter.cjs", "life-environment.ps1")
     for name in required:
         if not files.get(name):
@@ -59,7 +59,7 @@ def prepare_release(root):
             if not (release / name).is_file() or (release / name).read_bytes() != body:
                 raise ValueError(f"已存版本缺失或被修改，为避免覆盖已停止。请检查 {release / name}。")
     loaders = {name: ("module.exports=require(" + json.dumps(str(release / name)) + ");\n").encode()
-               for name in ("main.cjs", "knowledge.cjs")}
+               for name in ("main.cjs",)}
     return release, files, loaders
 
 
@@ -116,144 +116,18 @@ def prepare_host(raw, uninstall):
     end = b"/* END inbox analysis */"
     if raw.count(anchor)!=1 or b"async function generateWith(ctx, llm, sel, request)" not in raw:
         raise ValueError("当前宿主不兼容分析接口。")
+    # Only extend the desktop RPC router. Never register a conversation or memory hook.
+    if b"/* BEGIN fish experience support */" in raw or b"/* BEGIN fish QQ group */" in raw:
+        raise ValueError("检测到旧版聊天扩展，请先用原版本还原 dsh-pet 再安装独立交互版。")
     changed = raw
-    awareness_start = b"\n/* BEGIN fish experience support */"
-    awareness_end = b"/* END fish experience support */\n"
-    chat_plain = b"system: patch?.system ?? system,"
-    chat_old = b"system: (patch?.system ?? system) + fishAwarenessContext(petId, text),"
-    chat_previous = b"system: (patch?.system ?? system) + fishContext,"
-    chat_wired = chat_previous+b"\n\t\t\t\tquick: typeof options !== 'undefined' && options.silent === true,"
-    qq_start = b"\n/* BEGIN fish QQ group */"
-    qq_end = b"/* END fish QQ group */\n"
-    qq_anchor = b"\tconst balancePoll = createBalancePoll({"
-    legacy_qq = b"""
-// The paired QQ account uses the same memory lock, model and persona as desktop chat.
-const qqChatSymbol = Symbol.for('so1.dafeiyu.qq.private-chat');
-const qqChat = (text) => chatWithPet('main', text, undefined, { silent: true });
-ctx.effect(() => {
-	globalThis[qqChatSymbol] = qqChat;
-	return () => {
-		if (globalThis[qqChatSymbol] === qqChat) delete globalThis[qqChatSymbol];
-	};
-}, 'so1.dafeiyu.qq.private-chat');
-"""
-    silent_chat = (
-        (b"const chatWithPet = async (petId, text, image) => {",
-         b"const chatWithPet = async (petId, text, image, options = {}) => {"),
-        (b"const actions = found.conf.chatAnimationEnabled === true ?",
-         b"const actions = !options.silent && found.conf.chatAnimationEnabled === true ?"),
-        (b'if (generated.text !== "") state.writePet(petId, "say", {',
-         b'if (!options.silent && generated.text !== "") state.writePet(petId, "say", {'),
-    )
-    call_plain = b"\t\t\tconst generated = await generateChat({"
-    call_old = (b"\t\t\tconst fishContext = fishAwarenessContext(petId, text);\n"
-                  b"\t\t\tconst generated = fishWantsFact(text) ? {ok:true,text:fishGroundedReply(petId,text,'')} : await generateChat({")
-    call_previous = (b"\t\t\tconst fishContext = fishAwarenessContext(petId, text);\n"
-                  b"\t\t\tconst fishMemory = await fishMemoryTurn(petId, text);\n"
-                  b"\t\t\tconst generated = fishMemory !== null ? {ok:true,text:fishMemory} : fishWantsFact(text) ? {ok:true,text:fishGroundedReply(petId,text,'')} : await generateChat({")
-    call_context = (b"\t\t\tconst fishTurn = await fishDescribeTurn(petId, text);\n"
-                 b"\t\t\tconst fishContext = fishTurn.context || '';\n"
-                 b"\t\t\tconst generated = fishTurn.reply !== null ? {ok:true,text:fishTurn.reply} : await generateChat({")
-    call_wired = call_context.replace(b"await generateChat({", b"await fishGenerateFromKnowledge(fishTurn, {")
-    answer_plain = b"\t\t\tif (!generated.ok) return generated;"
-    answer_wired = answer_plain + b"\n\t\t\t/* fish grounded reply */ generated.text = fishGroundedReply(petId, text, generated.text);"
-    # dsh-pet 0.4.13 routes recall, generation, and writeback through its
-    # selected memory provider. Adapt at the generation boundary so native
-    # providers keep their recall, streaming, turn capture, and history.
-    provider_plain = b'''\t\tconst generated = await generateReply(provider, {
-\t\t\tctx,
-\t\t\tsystem: body.system,
-\t\t\thistory: body.history,
-\t\t\tuserText: body.userText,
-\t\t\tpool,
-\t\t\tactions,
-\t\t\tpreferred: configuredModel(found.conf, "chatModel"),
-\t\t\timage
-\t\t});'''
-    provider_wired = (
-        b"\t\tconst fishTurn = await fishDescribeTurn(petId, text);\n"
-        + provider_plain
-            .replace(b"await generateReply(provider, {",
-                     b"fishTurn.reply !== null ? {ok:true,text:fishTurn.reply} : await fishGenerateFromKnowledge(fishTurn, {")
-            .replace(b"system: body.system,", b"system: body.system + (fishTurn.context || ''),")
-            .replace(b"\t\t\tactions,", b"\t\t\tactions: options.silent ? [] : actions,")
-            .replace(b"\t\t});", b"\t\t}, input => options.silent && !provider.generate ? fishGenerateQuickChat(input) : generateReply(provider, input));")
-    )
-    provider_answer = b"\t\tif (!generated.ok) return generated;"
-    provider_answer_wired = provider_answer + b"\n\t\t/* fish grounded reply */ generated.text = fishGroundedReply(petId, text, generated.text);"
-    provider_silent = (
-        silent_chat[0],
-        (b'if (generated.action !== void 0) {\n\t\t\tconst record = playback.create(petId, generated.action);',
-         b'if (!options.silent && generated.action !== void 0) {\n\t\t\tconst record = playback.create(petId, generated.action);'),
-        silent_chat[2],
-    )
-    for left, right in ((awareness_start, awareness_end), (qq_start, qq_end), (start, end)):
-        if changed.count(left) != changed.count(right) or changed.count(left) > 1 or changed.find(left) > changed.find(right):
-            raise ValueError("宿主模型入口的扩展标记损坏，请先修复 dsh-pet。")
-    if awareness_start in changed:
-        a = changed.index(awareness_start)
-        b = changed.index(awareness_end,a)+len(awareness_end)
-        changed = changed[:a]+changed[b:]
-    if qq_start in changed:
-        a = changed.index(qq_start)
-        b = changed.index(qq_end,a)+len(qq_end)
-        changed = changed[:a]+changed[b:]
-    changed = changed.replace(legacy_qq,b"")
-    for original_chat, silent in (*silent_chat, *provider_silent):
-        changed = changed.replace(silent,original_chat)
-    changed = changed.replace(provider_wired,provider_plain).replace(provider_answer_wired,provider_answer)
-    changed = changed.replace(chat_wired,chat_plain).replace(chat_previous,chat_plain)
-    changed = changed.replace(chat_old,chat_plain).replace(call_wired,call_plain).replace(call_context,call_plain).replace(call_previous,call_plain).replace(call_old,call_plain)
-    changed = changed.replace(answer_wired,answer_plain)
-    if start in changed:
-        a = changed.index(start)
-        b = changed.index(end,a)+len(end)
-        changed = changed[:a]+changed[b:]
+    if raw.count(start) != raw.count(end) or raw.count(start)>1 or raw.find(start)>raw.find(end):
+        raise ValueError("交互路由标记损坏")
+    if start in raw:
+        changed = raw[:raw.index(start)] + raw[raw.index(end)+len(end):]
     if not uninstall:
-        snippet = ((SOURCE/"analysis-route.txt").read_text("utf-8-sig") +
-                   (SOURCE/"life-plan-route.txt").read_text("utf-8-sig") +
-                   (SOURCE/"awareness-route.txt").read_text("utf-8-sig") +
-                   (SOURCE/"persona-route.txt").read_text("utf-8-sig")).encode()
+        snippet = b"".join((SOURCE/name).read_bytes().replace(b"\r\n",b"\n")
+                           for name in ("analysis-route.txt","life-plan-route.txt"))
         changed = changed.replace(anchor,anchor+start+b"\n"+snippet+end)
-        provider_host = changed.count(provider_plain) == 1
-        if provider_host:
-            if changed.count(provider_answer) != 1 or any(changed.count(original_chat) != 1 for original_chat, _ in provider_silent):
-                raise ValueError("当前宿主的新记忆提供方入口不兼容对话扩展。")
-            changed = changed.replace(provider_plain,provider_wired)
-            for original_chat, silent in provider_silent:
-                changed = changed.replace(original_chat,silent)
-        else:
-            if changed.count(chat_plain)!=1:
-                raise ValueError("当前宿主聊天入口不兼容经历上下文。")
-            changed = changed.replace(chat_plain,chat_wired)
-            if changed.count(call_plain)!=1:
-                raise ValueError("当前宿主对话入口不兼容事实回执。")
-            changed = changed.replace(call_plain,call_wired)
-        hook_chat = provider_silent if provider_host else silent_chat
-        has_qq_chat = provider_host or all(changed.count(original_chat)==1 for original_chat, _ in hook_chat)
-        if changed.count(qq_anchor)==1 and has_qq_chat:
-            if not provider_host:
-                for original_chat, silent in hook_chat:
-                    changed = changed.replace(original_chat,silent)
-            group_hook = b"""
-	const fishPrivateChatKey = Symbol.for('so1.dafeiyu.qq.private-chat');
-	const fishPrivateChat = text => chatWithPet('main', text, undefined, { silent: true });
-	const fishGroupChatKey = Symbol.for('so1.dafeiyu.qq.group-chat');
-	const fishGroupChat = (question, body, prompt) => {
-		const found = findPetInstance(readAllConfig(configPaths), 'main');
-		return found ? fishQuickQQGroup(ctx, found, question, body, prompt) : {ok:false};
-	};
-	ctx.effect(() => {
-		globalThis[fishPrivateChatKey] = fishPrivateChat;
-		globalThis[fishGroupChatKey] = fishGroupChat;
-		return () => {
-			if (globalThis[fishPrivateChatKey] === fishPrivateChat) delete globalThis[fishPrivateChatKey];
-			if (globalThis[fishGroupChatKey] === fishGroupChat) delete globalThis[fishGroupChatKey];
-		};
-	}, 'so1.dafeiyu.qq.chat');
-"""
-            changed = changed.replace(qq_anchor,qq_start+group_hook+qq_end+qq_anchor)
-        changed = changed+awareness_start+b"\n"+(SOURCE/"awareness-support.js").read_bytes()+b"\n"+awareness_end
     return changed
 
 
@@ -336,14 +210,14 @@ def install(opts):
             if not installed and (dest / name).exists():
                 raise ValueError(f"检测到残留加载器 {dest / name}。请修复 dsh-pet 后再次检查。")
             changes[dest / name] = body
-    # 最后切换宿主入口。卸载只移除两个加载器，不改仓库、记忆或角色。
+    # 最后切换宿主入口。卸载只移除本版加载器，不改仓库、记忆或角色。
     for path, value in ((preload, hook), (controls, drag), (main, launch)):
         if b"\r\n" in before[path]:
             value = value.replace("\n", "\r\n")
         changes[path] = value.encode()
     changes[host] = route
     if opts.uninstall:
-        changes[dest / "main.cjs"] = changes[dest / "knowledge.cjs"] = None
+        changes[dest / "main.cjs"] = None
     plan = []
     for path, data in changes.items():
         old = before[path] if path in before else read_existing(path)

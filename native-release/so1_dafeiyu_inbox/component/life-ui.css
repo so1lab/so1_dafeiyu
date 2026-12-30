@@ -20,15 +20,9 @@
 .life-panel li { padding-block: 4px; border-bottom: 1px solid var(--line); }
 .life-history { margin: 14px 0 8px; }
 .life-history summary { font-weight: 600; margin-bottom: 6px; }
-#personaForm { display: grid; gap: 8px; margin-top: 15px; }
-#personaForm label { font-weight: 600; }
-#personaText { width: 100%; min-height: 145px; line-height: 1.7; resize: vertical; }
-#personaText::placeholder { color: var(--muted); }
-#personaStatus { margin: 0; color: var(--accent); }
 @media (max-width: 470px) { .life-options { grid-template-columns: 1fr; } }
 @media (max-height: 520px) {
   .life-panel { padding-block: 13px; }
-  #personaText { height: 145px; }
 }
 
 .life-panel [hidden]{display:none!important}

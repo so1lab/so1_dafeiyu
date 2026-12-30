@@ -121,15 +121,14 @@ function create(pets,config,save,installed){
           if(line)next.lines[key]=line;else delete next.lines[key];
         }
       }
-      if(typeof patch.prompt==='string')next.prompt=patch.prompt.trim().slice(0,1200);
       Object.defineProperty(profiles,id,{value:next,enumerable:true,configurable:true});
       try{save();}catch(error){Object.defineProperty(profiles,id,{value:current});throw error;}
       sync(id);
     }
     const automatic=resolve({},state.clips,state.classic,state.idle);
-    return {automatic:Object.fromEntries(Object.keys(roles).map(k=>[k,automatic[k].clip])),...profile(id),flags:state.flags,roles,reactionKeys,clips:state.clips,classic:state.classic,
+    return {automatic:Object.fromEntries(Object.keys(roles).map(k=>[k,automatic[k].clip])),mapping:profile(id).mapping,lines:profile(id).lines,flags:state.flags,roles,reactionKeys,clips:state.clips,classic:state.classic,
       resolved:Object.fromEntries(Object.keys(roles).map(k=>[k,state.actions[k].clip]))};
   }
-  return {update,style:id=>profile(id).prompt || ''};
+  return {update};
 }
 module.exports={create,actionsFor,resolve,allows,roles};

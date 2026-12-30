@@ -8,7 +8,6 @@ module.exports=function installFeedMenu(installed=[],extension=[],desktopTidy=fa
     {label:'文件仓库',hint:'双击桌宠',action:'fish-open-warehouse'},
     {label:'游戏模式',hint:'藏到屏幕边',action:'fish-game-mode'},
     {label:'隔空互动',hint:'抓取 · 弹飞',action:'fish-hands'},
-    {label:'交互记忆',action:'fish-memory-cabin'},
     {label:'交互设置',action:'fish-life-settings'}
   ]};
   const tidy={label:'规整桌面图标',action:'fish-tidy-preview'};

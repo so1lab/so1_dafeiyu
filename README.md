@@ -57,43 +57,49 @@
 
 # so1_dafeiyu · 桌面趣味交互扩展
 
-> [!IMPORTANT]
-> **从守一的视频找到这里？项目已迁移到 [dsh-pet-so1-interactions](https://github.com/so1lab/dsh-pet-so1-interactions)。**
-> 后续更新、安装包和[问题反馈](https://github.com/so1lab/dsh-pet-so1-interactions/issues)都在新仓库。已经装过旧版的朋友可以直接升级，无需先卸载。
->
-> **2.1.0-beta.17** · Windows · DSH **0.4.0-rc.2**、**0.4.0-rc.1**、**0.3.0-rc.5**、**0.3.0-rc.4** 或 **0.2.2-rc.5** · dsh-pet **0.4.15** · Python **3.10+**。本版支持 DSH 0.4.0-rc.2，保留桌宠自由走动修复。两库提供同一份安装包，只需安装一次。[最新开发源码](native-release/) · [新版 DSH 模型配置排错](https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md)
+> 从视频找到这里？新版项目在 [dsh-pet-so1-interactions](https://github.com/so1lab/dsh-pet-so1-interactions)。两个仓库发布相同的安装包，只需安装一次。[查看完整源码和使用说明](native-release/)
 
-### 2.1.0-beta.17 · 适配「指定位置」
+## 独立交互版 2.2.0-beta.1
 
-请先启用 **dsh-pet 0.4.15**。在新版桌宠上选点时，隔空手势、游戏模式和自主互动会让出控制权。仍使用 dsh-pet 0.4.14 的用户请保留 [beta.16](https://github.com/so1lab/dsh-pet-so1-interactions/releases/tag/v2.1.0-beta.16)。
+只增加桌面玩法。沿用原版和其他插件提供的聊天、模型、角色与记忆。你可以自由换角色、换动作。游戏模式、隔空手势、鼠标和窗口互动、文件收纳、桌面图标整理、可选 QQ 动画都能单独使用。
 
-如果已配置 DSH 命令行，也可以在 Windows 终端执行以下命令安装或升级。完成后从托盘退出并重新打开 DSH。
+**Windows x64 · dsh-pet 0.4.15 · 已验证 DSH 0.4.0-rc.2**　[下载 Windows 安装包](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.2.0-beta.1/dsh-pet-so1-interactions-2.2.0-beta.1-windows.zip) · [npm](https://www.npmjs.com/package/dsh-pet-so1-interactions/v/2.2.0-beta.1)
 
-```powershell
-dsh plugin --profile desktop add dsh-pet-so1-interactions@2.1.0-beta.17
+升级前请注意，旧版 SO1 的记忆星图、知识库和人设编辑入口已移出。已有数据不会自动迁移到其他插件。依赖个人定制 QQ 桥接或旧版记忆功能的用户请保留原环境。
+
+[安装与停用](native-release/NATIVE.md) · [使用手册](native-release/so1_dafeiyu_inbox/README.md) · [数据说明](native-release/README.md#数据与隐私)
+
+## 一句话安装
+
+将下面这句话发给能联网并在本机执行命令的智能体。
+
+> 请按 https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md 给我安装或升级 SO1 独立交互版 2.2.0-beta.1，保留我的角色、聊天、记忆、QQ 配置和文件仓库。遇到个人定制版请先停下，不要覆盖。
+
+安装后重启 DSH，在桌宠右键菜单的「趣味交互 → 交互设置」确认版本。文件收纳会移动原件，自动活动和桌面观察可在交互设置里关闭。
+
+
+## 在 DSH 里搜索安装
+
+先在 Windows x64 上安装并启用 **dsh-pet 0.4.15**，确认原桌宠能运行。以下步骤适用于带有「自定义插件索引」的 DSH 桌面版，找不到这个选项时，可用下方一句话安装或 Windows ZIP。
+
+1. 打开 **插件 → 实验性插件 → 自定义插件索引**，开启后进入 **发现 → 添加索引源**。
+2. 粘贴下面的地址。每个 DSH 配置只需添加一次。
+
+   ```text
+   https://raw.githubusercontent.com/so1lab/dsh-pet-so1-interactions/main/index.json
+   ```
+
+3. 选择 **守一 · SO1 桌宠插件**，搜索 **大肥鱼**、**SO1** 或 **dsh-pet-so1-interactions**。打开详情，核对来源和版本后点 **安装**。当前索引指向固定提交的 Windows 预构建包，需要 Git 和 GitHub 网络连接。
+4. 保存工作，从托盘退出并重启 DSH，右键桌宠查看 **趣味交互**。如果卡片显示「已安装」，请进入已安装的组合包查看版本，无需重复安装。
+
+这是守一维护的社区索引。也可以解压上方 ZIP，运行 `install-native.cmd`，或在已启用原版桌宠的环境中使用以下命令。三种方式任选一种。
+
+```sh
+dsh plugin --profile desktop add dsh-pet-so1-interactions@2.2.0-beta.1
 ```
 
-### 隔空互动
-
-在支持摄像头的 Windows x64 电脑上，右键桌宠 → **趣味交互 → 隔空互动**，安装手势引擎并开启摄像头。张掌唤醒后，食指和拇指捏合可提起桌宠。想弹个脑瓜崩，就用拇指抵住中指，保持食指分开，等光圈变金后快速弹开中指。
-
-关闭设置面板后识别仍会继续。要关闭摄像头，请重新打开面板并点 **停止识别**。[查看手势说明](native-release/NATIVE.md)
-
-> 隔空互动按需开启，推荐 Python 3.12。摄像头画面在本机处理，不保存。两个仓库的 ZIP 内容相同，只需安装一次。
-
-## 一句话安装或升级
-
-复制下面这句话，发给能访问 GitHub 并在你电脑上执行命令的 DSH 或其他智能体。
-
-```text
-请按 https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md 给我安装或升级守一的 SO1 趣味交互原生插件，保留我的角色、设置和记忆。
-```
-
-安装完成后，保存工作，从系统托盘退出并重新打开 DSH。右键桌宠 → **趣味交互 → 交互设置**，查看原生组合包版本。
-
-**[新项目主页](https://github.com/so1lab/dsh-pet-so1-interactions)**　·　[安装要求与排错](https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md)　·　[下载新版 Windows 安装包](https://github.com/so1lab/so1_dafeiyu/releases/download/v2.1.0-beta.17/dsh-pet-so1-interactions-2.1.0-beta.17-windows.zip)
-
----
+<details>
+<summary>早期视频对应的旧版资料，以下步骤不适用于独立版</summary>
 
 ## 旧版资料 · 仅供对照早期视频
 
@@ -338,3 +344,5 @@ python tests/test_install.py
 ## 许可与致谢
 
 扩展代码采用 [MIT 许可](so1_dafeiyu_inbox/LICENSE)。感谢 [dsh-pet 原项目](https://github.com/PC2005-cloud/dsh-pet) 提供桌宠基础能力。形象原型「溟月」来自[上善无形](https://space.bilibili.com/4456176)，女仆鲸鱼娘设计来自 [ZipZipPipe](https://space.bilibili.com/4168597)。游戏模式截图展示了本项目新增的靠边、探头和拖出效果。涉及上游角色的素材遵循[上游许可](https://github.com/PC2005-cloud/dsh-pet#许可)及 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans) 的相应要求。独立使用动作前请核对[素材说明](so1_dafeiyu_inbox/README.md#许可与素材)。
+
+</details>

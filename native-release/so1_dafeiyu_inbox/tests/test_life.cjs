@@ -13,7 +13,7 @@ for(let t=0;t<8*3600;t+=2) {
 }
 assert(changes.length>20);assert(new Set(changes.map(x=>x.id)).size>=4);
 for(let i=1;i<changes.length;i++)assert(changes[i].at-changes[i-1].at>=90000);
-assert(brain.state.history.length<=40);
+assert.equal(brain.state.history,undefined);
 let now=base+9*3600e3;
 assert.equal(brain.tick(env(now)).activity,'quiet');
 assert.equal(brain.tick(env(now+2000,{busy:true})).activity,'quiet');

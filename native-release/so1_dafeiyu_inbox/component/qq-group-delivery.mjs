@@ -88,33 +88,6 @@ export async function replyToDesktopTidy(bot,target,logger,directory=join(data,'
   finally{void sendResult();}
 }
 
-export function needsFullGroupAgent(msg,state){
-  return Boolean(msg.attachments?.length || state.quote?.attachments?.length ||
-    /(?:请|帮我|麻烦|需要)?(?:联网|上网|网上)(?:查|搜|核对|验证)|(?:打开|读取|查看)(?:这个|这条|下面的)?链接|查证|深度研究|https?:\/\//iu.test(msg.content || ''));
-}
-
-export async function sendReplyAtAnimationTap(bot,target,text,animate=true){
-  if(animate)await waitForReplyTap();
-  await bot.sendText(target,text);
-}
-
-export async function sendQuickGroupReply(bot,target,generate,logger){
-  const started=Date.now();
-  const notice=setTimeout(()=>{
-    void bot.sendText(target,'我在想怎么答，稍等一下。').catch(()=>{});
-  },3000);
-  let result;
-  try{result=await generate();}
-  catch{result={ok:false,reason:'generate-error'};}
-  finally{clearTimeout(notice);}
-  const hasReply=!!(result?.ok && result.text?.trim());
-  const generated=Date.now();
-  await sendReplyAtAnimationTap(bot,target,hasReply?[...result.text].slice(0,1500).join(''):
-    result?.reason==='timeout'?'这次模型回得有点慢，没生成完整答复。可以把最想问的一点再发我。':
-      '我这会儿没生成答复，稍后再试一下。',hasReply);
-  logger.info(`[fish-qq-group] ${hasReply?'sent':result?.reason || 'fallback'} modelMs=${generated-started} sendMs=${Date.now()-generated}`);
-}
-
 function replyKey(target){
   if(!target || !['group','c2c'].includes(target.scope) || !target.targetId || !target.msgId)return '';
   return JSON.stringify([target.scope,target.targetId,target.msgId]);

@@ -70,7 +70,7 @@ async function main(){
   assert.equal(h.controller.status().phase,'waiting-desktop');assert.equal(h.visits(),0);assert.equal(h.reactions(),1,'covered icon must not replay discovery');
   h.point({kind:'desktop',x:200,y:200});h.pump(2000);await wait(5);assert.equal(h.visits(),1);
   h.cancel();h.finish();await wait(5);assert.equal(h.controller.status().phase,'cancelled');assert.equal(h.released(),2);
-  assert(!h.records.some(e=>e.type==='desktop.arrived'));assert(h.records.some(e=>e.type==='desktop.cancelled'));h.controller.dispose();
+  assert.equal(h.records.length,0);h.controller.dispose();
   h=controllerHarness();h.point({kind:'desktop',x:200,y:200});
   const finishReaction=h.holdReaction();
   h.emit(row);await wait(5);
@@ -80,7 +80,7 @@ async function main(){
   assert.equal(h.visits(),1,'approach without waiting for another scheduler tick');
   assert.equal(h.released(),0,'keep the original task lock through the handoff');
   h.finish();await wait(5);
-  assert.equal(h.controller.status().phase,'arrived');assert(h.records.some(e=>e.type==='desktop.arrived'&&e.details.name==='new.txt'));
+  assert.equal(h.controller.status().phase,'arrived');assert.equal(h.records.length,0);
   assert.deepEqual(h.messages,[],'arrival should not show a text prompt');
   assert.equal(h.released(),1);h.controller.dispose();assert.deepEqual(fs.readFileSync(file),before);
   h=controllerHarness();h.point({kind:'desktop',x:200,y:200});
@@ -98,15 +98,11 @@ async function main(){
   h.emit(second);await wait(5);assert.equal(h.reactions(),2);
   h.pump(2000);await wait(5);assert.equal(h.visits(),1);
   h.finish();await wait(5);
-  assert(h.records.some(e=>e.type==='desktop.arrived'&&e.details.name===second.name));
+  assert.equal(h.controller.status().phase,'arrived');assert.equal(h.records.length,0);
   assert.equal(h.controller.status().queued,1);
   h.controller.dispose();
   h=controllerHarness();h.policy({stationary:'saved-work-rule'});h.emit(row);await wait(5);
-  assert.equal(h.controller.status().phase,'observed');
-  assert.equal(h.lookups(),0);assert.equal(h.visits(),0);
-  assert.equal(h.reactions(),1);
-  const stationaryEvent=h.records.find(row=>row.type==='desktop.stationary');
-  assert(h.records.some(e=>e.type==='decision'&&e.details.episode===stationaryEvent.details.episodeId&&e.details.ids[0]==='saved-work-rule'));
+  assert.equal(h.reactions(),1);assert.equal(h.records.length,0); // ignores old notebook rules
   h.controller.dispose();
   const stat=fs.statSync(file);
   const fixture={peek:'咦，这是一份排班表！',reaction:'啧，周末还要排班呀。'};

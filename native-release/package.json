@@ -1,7 +1,7 @@
 {
   "name": "dsh-pet-so1-interactions",
-  "version": "2.1.0-beta.17",
-  "description": "SO1 桌面趣味交互扩展 · 给 dsh-pet 增加鼠标与窗口互动、游戏模式、文件仓库、桌面图标整理、交互记忆和可选 QQ 联动。",
+  "version": "2.2.0-beta.1",
+  "description": "SO1 桌面趣味交互扩展 · 给 dsh-pet 增加鼠标与窗口互动、游戏模式、文件仓库、桌面图标整理、隔空手势和可选 QQ 动画，沿用原桌宠对话设置。",
   "author": "守一 · SO1",
   "license": "SEE LICENSE IN LICENSE",
   "homepage": "https://github.com/so1lab/dsh-pet-so1-interactions",
@@ -44,7 +44,8 @@
     "!**/__pycache__/**",
     "!**/*.pyc",
     "so1_dafeiyu_inbox/assets/*.webm",
-    "so1_dafeiyu_inbox/*.py",
+    "so1_dafeiyu_inbox/install.py",
+    "so1_dafeiyu_inbox/install_qq_reply.py",
     "so1_dafeiyu_inbox/LICENSE",
     "so1_dafeiyu_inbox/README.md",
     "so1_dafeiyu_inbox/动作档案.md"

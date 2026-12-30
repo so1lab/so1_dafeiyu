@@ -8,116 +8,17 @@ const createEncounter = require('./window-encounter.cjs');
 const {allows} = require('./interactions.cjs');
 const walk = require('./actions.json').walk;
 const taskGuard=require('./task-guard.cjs');
-const catalog=require('./action-catalog.json').actions;
-const {warehouseSearch,warehouseOverview}=require('./memory-search.cjs');
 
-module.exports = function startLife({pets, data, config, save, host, hostReady, warehouse}) {
-  const file=path.join(data,'life-state.json');
+module.exports = function startLife({pets, data, config, save, host}) {
   let saved={};
   let availableClips=[];
   try { availableClips=fs.readdirSync(path.resolve(require('./asset-base.cjs'),'.')).filter(n=>n.endsWith('.webm')).map(n=>n.slice(0,-5)); } catch {}
-  try { const parsed=JSON.parse(fs.readFileSync(file,'utf8')); if(parsed.version===1) saved=parsed.pets || {}; } catch {}
   const holds=new Map(),running=new Set(),latest=new Map(),background=new Map();
   let desktop=null;
-  const memory=require('./experience.cjs')(data),acks=new Map(),published=new Map();
-  let notebook=null;
-  try{notebook=require('./pet-memory.cjs')(data);}
-  catch(e){console.warn('[fish-memory] 本地记忆库不可用',e.message);}
-  const knowledge=require('./knowledge.cjs')(data);
   const qqReply=availableClips.includes(require('./actions.json').qqReply.clip)?require('./qq-reply.cjs')(acquireReply):null;
-  const memoryAcks=new Map(),suggestions=new Map();
-  let publishing=false,publishAgain=false;
-  const petId=pet=>latest.get(pet)?.id || [...pets.entries()].find(([,p])=>p===pet)?.[0] || (pets.size===1?'main':null);
-  function record(pet,type,details={}) {
-    const id=petId(pet);if(typeof id!=='string')return;
-    memory.record(id,type,details);void publish();
-  }
-  function ingest(pet,fact) {
-    if(!fact || typeof fact.petId!=='string' || !Number.isSafeInteger(fact.seq) || typeof fact.session!=='string')return;
-    const known=latest.get(pet)?.id;if(known && known!==fact.petId)return;
-    if(memory.append(fact))void publish();
-  }
-  async function publish() {
-    // Before the callback listener binds, the host cannot return the first reply.
-    // Leave the cursor intact. The next publish tick will include pending events.
-    if(disposed || typeof host!=='function' || (hostReady && !hostReady()))return;
-    if(publishing){publishAgain=true;return;}
-    publishing=true;
-    try {
-      for(const pet of pets.values()) {
-        if(pet.isDestroyed())continue;
-        const id=petId(pet);if(typeof id!=='string')continue;
-        const {current,previous}=memory.view(id);
-        const events=memory.since(id,published.get(id)),since=published.get(id);
-        // 完整路径只留在本机日志/面板，发送给聊天的事实移除 path 字段。
-        const shared=value=>Array.isArray(value)?value.map(shared):value&&typeof value==='object'?
-          Object.fromEntries(Object.entries(value).filter(([key])=>key!=='path' && key!=='line').map(([key,v])=>[key,shared(v)])):value;
-        const reply=await host('POST','/dsh-pet-7340/life-awareness',JSON.stringify(shared({petId:id,current,previous,events,since,
-          actions:!since && id==='main'?catalog.filter(row=>availableClips.includes(row.name))
-            .map(({name,dialogue,scene})=>({name,dialogue,scene})):undefined,
-          knowledge:id==='main'?knowledge.libraries().map(({label,version,documents,passages})=>({label,version,documents:documents.length,passages})):undefined,
-          notebook:notebook?{key:notebook.bridgeKey,entries:[],suggest:config.memorySuggestions===true,
-            hasMemories:notebook.hasMemories(id),acks:[...(memoryAcks.get(id)||new Map())].filter(([,value])=>value!==undefined)}:null})));
-        const result=JSON.parse(reply.body);
-        for(const fact of result.observed || [])memory.append(fact);
-        for(const request of (result.memoryRequests || []).slice(0,8))handleMemoryRequest(id,request);
-        if(result.needFull){published.delete(id);publishAgain=true;}
-        else if(result.ok && events.length)published.set(id,events.at(-1).id);
-      }
-    } catch(e) { log(e); }
-    finally {publishing=false;if(publishAgain){publishAgain=false;void publish();}}
-  }
-  function handleMemoryRequest(id,request){
-    if(!notebook || !request || typeof request.id!=='string' || request.id.length>80 ||
-      !Number.isFinite(request.expires) || request.expires<Date.now())return;
-    if(!memoryAcks.has(id))memoryAcks.set(id,new Map());
-    const receipts=memoryAcks.get(id);
-    if(receipts.has(request.id))return;
-    const ack=value=>{
-      receipts.set(request.id,value);
-      if(receipts.size>32)receipts.delete(receipts.keys().next().value);
-    };
-    if(request.kind==='recall' && typeof request.text==='string'){
-      try{ack({entries:notebook.chatContext(id,request.text)});}
-      catch{ack(null);}
-      publishAgain=true;
-    } else if(request.kind==='knowledge' && id==='main' && typeof request.text==='string'){
-      ack({sections:knowledge.search(request.text)});publishAgain=true;
-    } else if(['warehouse','warehouse_overview'].includes(request.kind) && typeof request.text==='string' && typeof warehouse==='function'){
-      // Reserve the request while the worker runs. Pending reservations are never sent as receipts.
-      ack(undefined);
-      void warehouse().then(result=>{
-        if(disposed)return;
-        if(!Array.isArray(result?.files)){ack(null);return;}
-        if(request.kind==='warehouse_overview'){ack(warehouseOverview(result.files));return;}
-        // 保留台账里的仓库相对位置，经历同步仍会过滤绝对路径字段。
-        const files=warehouseSearch(result.files,request.text).map(({name,path:location})=>({name,location}));
-        ack({files});
-      }).catch(()=>{if(!disposed)ack(null);}).finally(()=>{if(!disposed)void publish();});
-    } else if(request.kind==='write'){
-      try{
-        notebook.insert(id,request.key,request.value,{source:'chat',evidence:request.text,requestId:request.id});
-        ack(true);publishAgain=true;refresh();
-      }catch{ack(false);publishAgain=true;}
-    } else if(request.kind==='suggest'){
-      ack(true);
-      const last=suggestions.get(id)||0;
-      if(config.memorySuggestions!==true || Date.now()-last<60000 || typeof request.text!=='string')return;
-      suggestions.set(id,Date.now());
-      void Promise.resolve().then(()=>host('POST','/dsh-pet-7340/life-memory-suggest',JSON.stringify({
-        petId:id,key:notebook.bridgeKey,text:request.text.slice(0,420)
-      }))).then(response=>{
-        const reply=JSON.parse(response.body);
-        if(!disposed && config.memorySuggestions===true && reply.ok && typeof reply.text==='string'){
-          const text=reply.text.trim();
-          if(text && text!=='无' && text.length<=80 && !/[\r\n]/.test(text))
-            notebook.insert(id,'note',text,{source:'model',suggestion:true,evidence:'来自 '+new Date(request.at || Date.now()).toLocaleString('zh-CN')+' 的对话',requestId:request.id});
-        }
-      }).catch(()=>{});
-    }
-  }
+  // Activity and cooldown state live only for this helper session.
   const planner=require('./life-planner.cjs')({host});
-  let suspended=false, disposed=false, foreground=null, sensor=null, lastSave=0, timer;
+  let suspended=false, disposed=false, foreground=null, sensor=null, timer;
   const encounters=new WeakMap(), screenModes=new WeakMap();
   const covers=(a,b)=>a.x<=b.x+2 && a.y<=b.y+2 && a.x+a.width>=b.x+b.width-2 && a.y+a.height>=b.y+b.height-2;
   function observeWindow(value) {
@@ -153,15 +54,6 @@ module.exports = function startLife({pets, data, config, save, host, hostReady, 
     }
   }
   const log=e=>console.warn('[fish-life]',e.message);
-  function persist() {
-    try {
-      // 诊断快照仅供查看；重启只恢复 pets，不恢复计划、请求或占用令牌。
-      const planning=Object.fromEntries([...latest.entries()].filter(([p])=>!p.isDestroyed()).map(([p,s])=>
-        [s.id,{...planner.status(p),source:s.source,goal:s.planning?.goal || '',remaining:s.planning?.remaining || 0}]));
-      fs.writeFileSync(file+'.tmp',JSON.stringify({version:1,pets:saved,planning,desktop:desktop?.status()},null,2));
-      fs.renameSync(file+'.tmp',file); lastSave=Date.now();
-    } catch(e) { log(e); }
-  }
   if(process.platform==='win32') {
     sensor=spawn('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',path.join(__dirname,'life-environment.ps1')],
       {windowsHide:true,stdio:['ignore','pipe','ignore']});
@@ -175,8 +67,8 @@ module.exports = function startLife({pets, data, config, save, host, hostReady, 
       } catch(error) {log(error);}
     });
   }
-  function suspend() { suspended=true;for(const pet of pets.values())record(pet,'environment.locked');refresh();persist(); }
-  function resume() { suspended=false;foreground=null;for(const pet of pets.values()){encounters.delete(pet);record(pet,'environment.resumed');}refresh(); }
+  function suspend() { suspended=true;refresh(); }
+  function resume() { suspended=false;foreground=null;for(const pet of pets.values()){encounters.delete(pet);}refresh(); }
   powerMonitor.on('suspend',suspend); powerMonitor.on('lock-screen',suspend);
   powerMonitor.on('resume',resume); powerMonitor.on('unlock-screen',resume);
   async function tick(pet) {
@@ -194,21 +86,17 @@ module.exports = function startLife({pets, data, config, save, host, hostReady, 
         enabled:config.lifeEnabled!==false, aiEnabled:config.lifeAI!==false,visible:pet.isVisible(), area:work,
         foregroundOverlap:!fresh || (!!fg && !foreground.desktop && foreground.pid!==process.pid &&
           center.x>fg.x && center.x<fg.x+fg.width && center.y>fg.y && center.y<fg.y+fg.height),
-        defaultAssets:true,availableClips,persona:notebook?.policy(petId(pet)).persona,ack:acks.get(pet)};
+        defaultAssets:true,availableClips};
       const result=await pet.webContents.executeJavaScript(
         '('+pulse.toString()+')('+core.toString()+','+JSON.stringify(env)+','+JSON.stringify(saved)+','+JSON.stringify(walk)+','+desktopReactions.toString()+')');
       if(result && !disposed) {
         latest.set(pet,result); saved[result.id]=result.state;
-        for(const fact of result.events || [])ingest(pet,fact);
-        acks.set(pet,{session:result.session,seq:result.seq});
-        const awareness=memory.view(result.id);
-        planner.consider(pet,{...result,awareness},env,async plan=>{
+        planner.consider(pet,result,env,async plan=>{
           if(disposed || pet.isDestroyed() || !pet.isVisible() || suspended || config.lifeEnabled===false ||
             config.lifeAI===false || config.lifeQuiet || holds.get(pet)?.size)return false;
           return pet.webContents.executeJavaScript("typeof sprites!=='undefined' && !!sprites[0]?.fishLife?.acceptPlan("+JSON.stringify(plan)+")");
         });
       }
-      if(Date.now()-lastSave>30000) persist();
     } catch(e) { if(!pet.isDestroyed()) log(e); }
     finally { running.delete(pet); }
   }
@@ -271,7 +159,7 @@ module.exports = function startLife({pets, data, config, save, host, hostReady, 
     save(); refresh(); return status();
   }
   function complete(pet,details={}) {
-    record(pet,'task.filed',details);
+
     if(pet && !pet.isDestroyed())pet.webContents.executeJavaScript(
       "if(typeof sprites!=='undefined') sprites[0]?.fishLife?.brain.complete(Date.now()); undefined;"
     ).catch(()=>{});
@@ -281,91 +169,25 @@ module.exports = function startLife({pets, data, config, save, host, hostReady, 
       pets:[...latest.entries()].filter(([p])=>!p.isDestroyed()).map(([p,s])=>({
         id:s.id, activity:holds.get(p)?.size?'task':s.activity,reason:holds.get(p)?.size?'先把你的事情做好':s.reason,
         energy:Math.round(s.state.energy),sleepiness:Math.round(s.state.sleepiness),
-        mood:Math.round(s.state.mood),home:s.home,history:memory.view(s.id).recent.slice(-18),awareness:memory.view(s.id),
+        mood:Math.round(s.state.mood),home:s.home,previous:s.previous,
         canResume:!!s.previous && Date.now()-s.previous.at<600000 && ['observe','stretch','play','rest'].includes(s.previous.activity),
         source:s.source,planning:s.planning,planner:planner.status(p)}))};
   }
   function dispose() {
-    if(disposed)return; disposed=true;clearInterval(timer);clearInterval(bridgeTimer);stopQQWatch?.();desktop?.dispose();persist();sensor?.kill();planner.dispose();
+    if(disposed)return; disposed=true;clearInterval(timer);stopQQWatch?.();desktop?.dispose();sensor?.kill();planner.dispose();
     powerMonitor.removeListener('suspend',suspend); powerMonitor.removeListener('lock-screen',suspend);
     powerMonitor.removeListener('resume',resume); powerMonitor.removeListener('unlock-screen',resume);
     app.removeListener('before-quit',dispose); holds.clear(); latest.clear();
-    notebook?.close();
   }
   timer=setInterval(()=>{
     for(const p of latest.keys())if(p.isDestroyed()){latest.delete(p);holds.delete(p);planner.forget(p);}
     refresh();
   },2000);
   timer.unref(); app.once('before-quit',dispose); refresh();
-  const bridgeTimer=setInterval(()=>void publish(),1250);
-  bridgeTimer.unref();
-  const stopQQWatch=qqReply?.watch(data,()=>[...pets.values()].find(pet=>!pet.isDestroyed() && petId(pet)==='main'));
-  void publish();
+  const stopQQWatch=qqReply?.watch(data,()=>{const pet=pets.get('main');return pet && !pet.isDestroyed()?pet:null;});
   const canBackground=(pet,stationary=false)=>!disposed && !holds.get(pet)?.size &&
     !!latest.get(pet)?.[stationary?'stationaryReady':'backgroundReady'];
-  function memoryPolicy(pet){
-    return notebook?.policy(petId(pet),{working:latest.get(pet)?.working===true}) || {};
-  }
-  function rememberDecision(pet,episode,action,ids){
-    const id=petId(pet);
-    if(!notebook || !id)return;
-    setImmediate(()=>{if(!disposed)try{notebook.decide(id,episode,action,ids);}catch(e){log(e);}});
-  }
-  function memoryView(id){
-    const ids=[...pets.values()].filter(p=>!p.isDestroyed()).map(petId).filter(Boolean);
-    id=ids.includes(id)?id:ids[0];
-    if(!id || !notebook)return {ids,available:false};
-    const timeline=memory.timeline(id);
-    const milestones=['user.dragged','user.position_settled','user.fed','user.corrected','user.undo',
-      'user.requested_resume','task.filed','task.failed','task.delivery_interrupted','task.delivery_completed'];
-    const recent=timeline.filter(e=>e.details.episodeId || e.details.batch || milestones.includes(e.type) ||
-      (['activity.started','activity.completed','activity.interrupted','activity.failed'].includes(e.type) &&
-        e.details.activity && !['quiet','external'].includes(e.details.activity))).slice(-360);
-    const byClip=new Map();
-    if(id==='main')for(const row of catalog){
-      if(availableClips.includes(row.name))byClip.set(row.name,{...row,preview:true,runs:0});
-    }
-    const started=new Set(),lastRun=new Map();
-    for(const event of timeline){
-      const {clip,runId}=event.details;
-      if(!clip || !runId)continue;
-      const key=JSON.stringify([runId,clip]);
-      if(event.type==='activity.started' && !started.has(key)){
-        started.add(key);
-        lastRun.set(clip,key);
-        if(!byClip.has(clip))byClip.set(clip,{name:clip,runs:0});
-        const action=byClip.get(clip);
-        action.runs++;
-        action.lastAt=event.at;
-        action.lastStatus='播放开始';
-        delete action.lastReason;
-      }
-      const action=byClip.get(clip);
-      const outcome={'activity.completed':'完成','activity.interrupted':'中断','activity.failed':'失败'}[event.type];
-      if(outcome && action && lastRun.get(clip)===key){
-        action.lastStatus=outcome;
-        action.lastReason=event.details.reason;
-      }
-    }
-    return {ids,id,available:true,now:Date.now(),suggest:config.memorySuggestions===true,
-      actions:[...byClip.values()],
-      timeline:recent.map(({id,at,type,text,details})=>({id,at,type,text,details:{
-        episodeId:details.episodeId,runId:details.runId,batch:details.batch,clip:details.clip,name:details.name,line:details.line}})),
-      knowledge:id==='main'?knowledge.outline():[],
-      ...notebook.snapshot(id,[...new Set(recent.map(e=>e.details.episodeId).filter(Boolean))])};
-  }
-  function memoryChange(id,request){
-    if(!notebook || ![...pets.values()].some(p=>!p.isDestroyed() && petId(p)===id))throw Error('记忆库暂不可用');
-    if(request.op==='save')notebook.insert(id,request.key,request.value,{evidence:'记忆舱手动设置'});
-    else if(request.op==='confirm')notebook.confirm(id,request.id);
-    else if(request.op==='forget')notebook.forget(id,request.id);
-    else if(request.op==='suggestions' && typeof request.value==='boolean'){config.memorySuggestions=request.value;save();}
-    else throw Error('无法识别记忆操作');
-    refresh();void publish();return memoryView(id);
-  }
-  return {acquire,status,settings,dispose,refresh,complete,record,ingest,canBackground,memoryView,memoryChange,memoryPolicy,rememberDecision,
-    recentDisdain:pet=>memory.timeline(petId(pet)).some(e=>e.type==='activity.started' && e.details.episodeId &&
-      e.details.activity==='disdain_file' && Date.now()-e.at<30*60000),
+  return {acquire,status,settings,dispose,refresh,complete,canBackground,
     attachDesktop:value=>desktop=value,
     acquireBackground(pet,cancel,stationary=false){
       if(!canBackground(pet,stationary))return null;

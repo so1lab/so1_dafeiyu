@@ -51,20 +51,4 @@ module.exports=function lifeSettings({life,senderPet,pets,host,interactions}){
     const {bundle,legacy,version}=require('./runtime.json');
     return {...options,edition:bundle?'DSH 组合包 '+version+(legacy?' · 保留旧版':''):''};
   });
-  ipcMain.handle('inbox:life-persona',async(e,edit)=>{
-    const id=panelId(e);
-    if(!id || typeof host!=='function')return {ok:false,reason:'unavailable'};
-    if(edit!==undefined && (typeof edit?.prompt!=='string' || typeof edit.expected!=='string'))
-      return {ok:false,reason:'invalid'};
-    try{
-      const result=await host('POST','/dsh-pet-7340/life-persona',JSON.stringify({
-        id
-      }));
-      const base=JSON.parse(result.body);
-      const prompt=interactions.style(id);
-      if(edit && prompt!==edit.expected)return {ok:false,reason:'changed'};
-      if(edit && !interactions.update(id,{prompt:edit.prompt}))return {ok:false,reason:'unavailable'};
-      return {ok:true,name:base.name||id,prompt:interactions.style(id),defaultPrompt:base.prompt||base.defaultPrompt||'跟随原桌宠'};
-    }catch{return {ok:false,reason:'unavailable'};}
-  });
 };
