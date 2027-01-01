@@ -59,9 +59,46 @@
 
 > 从视频找到这里？新版项目在 [dsh-pet-so1-interactions](https://github.com/so1lab/dsh-pet-so1-interactions)。两个仓库发布相同的安装包，只需安装一次。[查看完整源码和使用说明](native-release/)
 
-## 安装 2.2.0-beta.2
+## 本地交互 API · 2.2.0-beta.3
 
-[下载 Windows ZIP](https://github.com/so1lab/so1_dafeiyu/releases/download/v2.2.0-beta.2/dsh-pet-so1-interactions-2.2.0-beta.2-windows.zip) · [下载插件 TGZ](https://github.com/so1lab/so1_dafeiyu/releases/download/v2.2.0-beta.2/dsh-pet-so1-interactions-2.2.0-beta.2.tgz) · [安装指南](START_HERE.md)
+**默认关闭。** 新安装和从没有接口的旧版升级都不会启动监听。日常使用无需配置。手动开启后会记住选择，关闭设置窗口不影响运行。
+
+1. 右键桌宠 → **趣味交互 → 交互设置 → 本地接口**，勾选「启用本地 API」。
+2. 看到正在监听后，点击「复制访问令牌」。只把令牌交给可信的本机程序，请勿截图或提交到仓库。
+3. 打开 Windows PowerShell，运行以下示例。它会读取剪贴板里的令牌，列出主角色动作并播放「歪头偷看」。如果角色没有这个动作，就播放清单中的第一个。
+
+```powershell
+$base = 'http://127.0.0.1:18990'
+$headers = @{ Authorization = 'Bearer ' + (Get-Clipboard -Raw).Trim() }
+Set-Clipboard -Value ' '
+$clips = (Invoke-RestMethod "$base/actions" -Headers $headers).actions
+if (!$clips) { throw '请等待桌宠加载完成后再试' }
+$clips
+$name = if ($clips -contains '歪头偷看.webm') { '歪头偷看.webm' } else { $clips[0] }
+$json = @{ animation = $name; loop = $false } | ConvertTo-Json
+$job = Invoke-RestMethod "$base/play" -Method Post -Headers $headers -ContentType 'application/json' -Body ([Text.Encoding]::UTF8.GetBytes($json))
+$job.id
+Invoke-RestMethod "$base/status" -Headers $headers | ConvertTo-Json -Depth 5
+```
+
+| 接口 | 用途 | JSON 请求示例 |
+| --- | --- | --- |
+| `GET /actions` | 获取主角色可用的 WebM 动作 | 无正文 |
+| `POST /play` | 点播清单中的动作，支持循环 | `{"animation":"歪头偷看.webm","loop":false}` |
+| `POST /move` | 移动到虚拟桌面的相对位置，坐标范围 0 至 1 | `{"x":0.7,"y":0.6,"durationMs":1300}` |
+| `POST /say` | 显示原生文字气泡 | `{"text":"搞定啦！"}` |
+| `POST /stop` | 取消指定任务，空对象取消全部接口任务 | `{"id":"返回的任务 ID"}` 或 `{}` |
+| `GET /status` | 查看正在执行、排队及最近结束的任务 | 无正文 |
+
+所有调用都需要 `Authorization: Bearer <令牌>`。POST 使用 UTF-8 JSON。动作、移动和气泡返回 HTTP 202 表示已接收，按任务 ID 查询 `/status` 确认结果。同级按顺序执行，优先级 0 至 9，数字越大越优先，可打断低优先级接口任务。
+
+只监听本机 `127.0.0.1:18990`，不接受任意文件路径或网址。关闭接口会停止监听并取消接口任务。令牌泄露时请在设置中重置。
+
+**[查看完整 API 文档、Python 和 PowerShell 示例、错误码与排查方法](native-release/docs/LOCAL_API.md)**
+
+## 安装 2.2.0-beta.3
+
+[下载 Windows ZIP](https://github.com/so1lab/so1_dafeiyu/releases/download/v2.2.0-beta.3/dsh-pet-so1-interactions-2.2.0-beta.3-windows.zip) · [下载插件 TGZ](https://github.com/so1lab/so1_dafeiyu/releases/download/v2.2.0-beta.3/dsh-pet-so1-interactions-2.2.0-beta.3.tgz) · [安装指南](START_HERE.md)
 
 Windows x64 · Python 3.10+ · 已验证 DSH 0.4.0-rc.2 和 dsh-pet 0.4.15。先确认原版桌宠可用。**老用户请先看下方备份步骤**，无需卸载旧版或重复安装。
 
@@ -69,9 +106,9 @@ Windows x64 · Python 3.10+ · 已验证 DSH 0.4.0-rc.2 和 dsh-pet 0.4.15。先
 - **社区索引**　在支持自定义索引的 DSH 中添加 `https://raw.githubusercontent.com/so1lab/dsh-pet-so1-interactions/main/index.json`，搜索「守一」，确认版本号。
 - **一句话安装**　复制下面这句话给本机智能体。
 
-> 请按 https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md 安装或升级 SO1 2.2.0-beta.2，先检查兼容性并备份旧数据，保留我的角色、记忆、聊天、文件仓库和 QQ 配置。遇到个人定制版请先停下，不要覆盖。
+> 请按 https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md 安装或升级 SO1 2.2.0-beta.3，先检查兼容性并备份旧数据，保留我的角色、记忆、聊天、文件仓库和 QQ 配置。遇到个人定制版请先停下，不要覆盖。
 
-## 记忆增强 · 2.2.0-beta.2
+## 记忆增强与旧版兼容
 
 右键桌宠，打开 **趣味交互 → 交互设置 → 记忆增强**。开启「记忆星图可视化」后，从 **趣味交互 → 记忆星图** 查看经历和管理偏好。
 

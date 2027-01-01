@@ -92,7 +92,10 @@ module.exports = function startInbox(pets,host,hostReady) {
     app.once('before-quit',stopQQDesktop);
   }
   life.memoryPanel=require('./memory-panel.cjs')({life,senderPet,warehouse:()=>runWorker({action:'warehouse_memory'},root())});
-  require('./life-settings.cjs')({life,senderPet,pets,host,interactions});
+  const api=require('./api-settings.cjs')({app,config,save,pets,life,interactions,
+    safeStorage:require('electron').safeStorage,clipboard:require('electron').clipboard,
+    busy:p=>occupied(p)||game.active(p)||tidy.running(p)});
+  require('./life-settings.cjs')({life,senderPet,pets,host,interactions,api});
   ipcMain.on('inbox:life-fact',(e,fact)=>{const pet=senderPet(e);if(pet)try{life.ingest(pet,fact);}catch(err){console.warn('[fish-life] 经历未能写盘',err.message);}});
   // 悬停只处理预览。真正的吞件由 inbox:auto 校验路径、进入 queue 后发起。
   ipcMain.on('inbox:mouth-pose',(e,stage)=>{

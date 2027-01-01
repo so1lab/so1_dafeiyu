@@ -1,6 +1,6 @@
 .life-panel { max-width: 730px; margin: auto; padding: 18px 22px; }
 .life-panel nav { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; background: var(--canvas); padding-block: 12px; border-bottom: 1px solid var(--line); }
-#memory small { grid-column:1/-1; line-height:1.6; color:var(--muted); }
+#api small, #memory small { grid-column:1/-1; line-height:1.6; color:var(--muted); }
 #memory select { width:100%; min-width:0; font:inherit; }
 #memory button { min-height:32px; }
 @media(max-width:490px){ #memory fieldset {grid-template-columns:1fr;} }
@@ -52,7 +52,7 @@
 .life-panel [data-desktop-status], .life-panel li { overflow-wrap: anywhere; }
 @media (max-width: 470px) {
   .life-panel { padding-inline: 13px; }
-  .life-panel nav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; }
+  .life-panel nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
   .life-panel nav button { padding-inline: 2px; }
   .motion-row { grid-template-columns: 4.2em minmax(0, 1fr) auto; gap: 6px; }
   .motion-row input { grid-column: 1 / -1; }

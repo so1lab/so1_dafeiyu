@@ -2,7 +2,7 @@ const {BrowserWindow,ipcMain}=require('electron');
 const path=require('node:path');
 const presentWindow=require('./present-window.cjs');
 
-module.exports=function lifeSettings({life,senderPet,pets,host,interactions}){
+module.exports=function lifeSettings({life,senderPet,pets,host,interactions,api}){
   const panels=new Map();
   ipcMain.on('inbox:life-settings-open',event=>{
     const pet=senderPet(event);
@@ -27,6 +27,7 @@ module.exports=function lifeSettings({life,senderPet,pets,host,interactions}){
   });
   const panelId=e=>e.senderFrame===e.sender.mainFrame &&
     [...panels].find(([,win])=>!win.isDestroyed() && win.webContents===e.sender)?.[0];
+  ipcMain.handle('inbox:api-settings',(e,action)=>panelId(e)?api(action):null);
   ipcMain.handle('inbox:memory-settings',async(e,action,arg)=>{
     const id=panelId(e);
     if(!id)return null;

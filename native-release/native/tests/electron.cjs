@@ -24,7 +24,7 @@ fs.writeFileSync(path.join(data,'settings.json'),JSON.stringify({
 }));
 const report=process.argv[3];
 const finish=(code,msg)=>{fs.writeFileSync(report,JSON.stringify({code,msg}));app.exit(code)};
-setTimeout(()=>finish(1,'timeout'),25000);
+setTimeout(()=>finish(1,'timeout'),40000);
 app.whenReady().then(async()=>{
   app.on('browser-window-created',(_,win)=>{
     win.webContents.on('console-message',e=>{if(e.level==='error')console.error(e.message.slice(0,250))});
@@ -63,7 +63,7 @@ app.whenReady().then(async()=>{
   const js=code=>pet.webContents.executeJavaScript(code).catch(e=>{throw Error(code+' '+e.message)});
   await js('window.postMessage({type:"fish-life-settings"},"*")');
   await delay(700);
-  await js('sprites.push({pet:{id:"main"},dragState:{active:false},pos:{x:300,y:200},assetRoot:"main",animations:{drag:["lift"],idle:["待机呼吸休闲"]},playOnce(clip){window.lastClip=clip}});void 0');
+  await js('sprites.push({pet:{id:"main"},dragState:{active:false},pos:{x:300,y:200},assetRoot:"main",animations:{drag:["lift"],idle:["待机呼吸休闲"]},switchTo(){},playIdle(){},handleEnded(){},playOnce(clip){window.lastClip=clip}});void 0');
   for(let i=0;i<45 && !await js('!!window.fishFeatures?.compatible');i++)await delay(100);
   assert.ok(await js('window.fishFeatures.compatible && window.petBridge && window.fishFeatures.drop'));
   assert.ok(ipcMain.listenerCount('inbox:game-mode')>0);
@@ -229,6 +229,59 @@ app.whenReady().then(async()=>{
   await delay(120);
   assert.ok(source.stopped);
   assert.equal(await js('sprites[0].fishTaskGuard.tokens.size'),0);
+  // Use the real 0.4.15 player and actual WebM decoding, without moving the user's desktop.
+  require('electron').powerMonitor.emit('unlock-screen');
+  const assetBase=require('node:url').pathToFileURL(path.join(root,'assets/webm')+path.sep).href;
+  await js(`(()=>{
+    class PetSprite {}
+    const S={petTransform:()=>''};
+    `+fs.readFileSync(path.join(helper,'sprite/playback.js'),'utf8')+`
+    const s=sprites[0]=Object.assign(new PetSprite(),{
+      assetBase:`+JSON.stringify(assetBase)+`,assetRoot:'main',pet:{id:'main'},dragState:{active:false},
+      animations:{idle:['歪头偷看']},pos:{x:100,y:200},halfW:60,halfH:75,front:0,gen:0,
+      videoA:document.createElement('video'),videoB:document.createElement('video'),
+      sendBounds(x,y){this.pos={x,y}},stopMove(){},stopThrow(){},
+      showWhisper(text){this.line=text;this.whisperTimer=1},clearWhisper(){this.line=null}
+    });
+  })()`);
+  await settings("document.querySelector('[data-page=api]').click()");
+  assert.equal((await settings("fishSettings.api('status')")).enabled,false);
+  assert.equal((await settings("fishSettings.api('enable')")).enabled,true);
+  const {safeStorage}=require('electron');
+  const readKey=()=>safeStorage.decryptString(Buffer.from(JSON.parse(fs.readFileSync(path.join(data,'settings.json'))).apiKeyEncrypted,'base64'));
+  const key=readKey();
+  async function request(route,body,code=body?202:200){
+    const r=await fetch('http://127.0.0.1:18990/'+route,{method:body?'POST':'GET',
+      headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});
+    assert.equal(r.status,code,route+' HTTP '+r.status);
+    return r.json();
+  }
+  assert.ok((await request('actions')).actions.includes('歪头偷看.webm'));
+  await request('play',{animation:'歪头偷看.webm',loop:true});
+  for(let i=0;i<60&&!await js('sprites[0].videoB.currentTime>0');i++)await delay(50);
+  assert.ok(await js('sprites[0].videoB.currentTime>0 && sprites[0].videoB.loop'));
+  await request('move',{x:0.5,y:0.5,durationMs:150,priority:1});
+  for(let i=0;i<60&&(await request('status')).active;i++)await delay(50);
+  assert.equal((await request('status')).recent[0].result,'completed');
+  assert.equal(await js('sprites[0].pos.x'),900);
+  assert.equal((await request('status')).recent[1].result,'interrupted');
+  await request('play',{animation:'歪头偷看'});
+  for(let i=0;i<60 && !await js('sprites[0].so1Api && !sprites[0].pending && ![sprites[0].videoA,sprites[0].videoB][sprites[0].front].loop');i++)await delay(50);
+  await js('(()=>{const s=sprites[0],el=s.front===0?s.videoA:s.videoB;el.currentTime=el.duration-0.12})()');
+  for(let i=0;i<40&&(await request('status')).active;i++)await delay(50);
+  assert.equal((await request('status')).recent[0].result,'completed');
+  assert.equal((await request('status')).active,null,await js('(()=>{const s=sprites[0],v=s.front===0?s.videoA:s.videoB;return JSON.stringify([s.front,s.anim,v.duration,v.currentTime,v.ended,v.loop,s.pending,s.gen])})()'));
+  await request('say',{text:'测试气泡'});
+  await delay(100);
+  assert.equal(await js('sprites[0].line'),'测试气泡');
+  await request('stop',{},200);
+  await delay(100);
+  assert.equal(await js('sprites[0].fishTaskGuard.tokens.size'),0);
+  assert.equal(await js('sprites[0].line'),null);
+  await settings("fishSettings.api('rotate')");
+  assert.ok(readKey()!==key);
+  await request('status',null,401);
+  assert.equal((await settings("fishSettings.api('disable')")).enabled,false);
   cp.spawn=spawn;pet.isVisible=visible;
   assert.ok(BrowserWindow.getAllWindows().every(w=>!w.isVisible()));
   assert.ok(fs.existsSync(path.join(data,'memory.sqlite')));

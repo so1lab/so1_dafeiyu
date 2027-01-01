@@ -73,7 +73,7 @@ function fixture({bite = () => true, canDeliver = () => true, deliver, reduced =
     './desktop-tidy.cjs':() => ({interrupt:noop, running:() => false}),
     './desktop-chat-mischief.cjs':{}, './qq-desktop-command.cjs':noop, './desktop-visit.cjs':noop,
     './present-window.cjs':noop, './feed.cjs':noop, './memory-panel.cjs':noop,
-    './life-settings.cjs':noop, './courier.cjs':noop,
+    './api-settings.cjs':noop, './life-settings.cjs':noop, './courier.cjs':noop,
   };
   function load(name) {
     const module = {};

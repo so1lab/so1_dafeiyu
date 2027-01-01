@@ -63,6 +63,8 @@ def check(pet, bundle, lab, upgrade=None):
                            creationflags=subprocess.CREATE_NO_WINDOW)
         if r.returncode:
             detail = r.stderr.decode('utf8','replace')[-900:]+r.stdout.decode('utf8','replace')[-900:]
+            if 'electron.cjs' in str(args[1]) and Path(args[3]).exists():
+                detail += Path(args[3]).read_text('utf8')[-900:]
             raise RuntimeError(detail)
         return r.stdout.decode('utf8','replace')
     def plugin(*args):

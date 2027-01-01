@@ -31,6 +31,7 @@ def package(tgz):
         z.write(tgz,base+'/'+tgz.name)
         z.write(ROOT/'scripts/install-native.py',base+'/install-native.py')
         z.writestr(base+'/install-native.cmd',(ROOT/'scripts/install-native.cmd').read_text('utf8').replace('\n','\r\n'))
+        z.write(ROOT/'docs/LOCAL_API.md',base+'/docs/LOCAL_API.md')
         z.write(ROOT/'NATIVE.md',base+'/NATIVE.md')
         z.writestr(base+'/release.json',json.dumps({'version':info['version'],'sha256':digest},indent=2))
     print(dest,hashlib.sha256(dest.read_bytes()).hexdigest())

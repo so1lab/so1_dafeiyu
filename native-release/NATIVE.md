@@ -1,6 +1,6 @@
 # SO1 桌面趣味交互扩展 · DSH 组合包
 
-**2.2.0-beta.2**　Windows 桌面版 DSH **0.4.0-rc.2**、**0.4.0-rc.1**、**0.3.0-rc.5**、**0.3.0-rc.4** 或 **0.2.2-rc.5** · dsh-pet **0.4.15** · Python **3.10+**
+**2.2.0-beta.3**　Windows 桌面版 DSH **0.4.0-rc.2**、**0.4.0-rc.1**、**0.3.0-rc.5**、**0.3.0-rc.4** 或 **0.2.2-rc.5** · dsh-pet **0.4.15** · Python **3.10+**
 
 先在同一个 desktop 配置中安装并启用 dsh-pet，确认可以正常显示桌宠。此包仅适配表中版本，不适用于独立绿色版。建议先备份大肥鱼仓库、交互数据和自定义动作。
 
@@ -12,25 +12,29 @@
 
 手部特征、手掌选择与锁定判定移植自守一 [So1Mate 0e87150](https://github.com/so1lab/So1Mate/tree/0e87150/UnityProject)，相关代码沿用[原项目许可](https://github.com/so1lab/So1Mate/blob/0e87150/LICENSE.md)及 [PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0/)。
 
+## 本地交互接口
+
+安装本版后，打开「趣味交互 → 交互设置 → 本地接口」并复制令牌。默认关闭，仅限本机。[查看接口说明与示例](docs/LOCAL_API.md)
+
 ## Windows 用户
 
 1. 将原生版 Windows ZIP 完整解压。保存工作，从系统托盘退出 DSH 和桌宠。
 2. 双击 `install-native.cmd`。检查目标目录与版本，输入 `Y`。安装器会校验本地 TGZ，把它留在当前配置的 `so1_dafeiyu/packages` 中，然后调用 DSH 自带的插件命令。完成后可以移走解压目录。
-3. 重启 DSH，右键桌宠 → 趣味交互 → 交互设置。应显示「DSH 组合包 2.2.0-beta.2」。打开「动作搭配」试试预览招手，再进入游戏模式试试探头和拖出。
+3. 重启 DSH，右键桌宠 → 趣味交互 → 交互设置。应显示「DSH 组合包 2.2.0-beta.3」。打开「动作搭配」试试预览招手，再进入游戏模式试试探头和拖出。
 
 ## 已有 TGZ 或交给智能体安装
 
 确认 Windows、DSH、Python 及 dsh-pet 版本，先做备份，关闭 DSH 后在保存安装包的固定目录执行。CLI 直接安装会保留对本地文件的引用，请保留该文件。未配置 dsh 命令时优先使用上述 Windows 安装器。
 
 ```powershell
-dsh plugin --profile desktop add ./dsh-pet-so1-interactions-2.2.0-beta.2.tgz --ignore-scripts
+dsh plugin --profile desktop add ./dsh-pet-so1-interactions-2.2.0-beta.3.tgz --ignore-scripts
 ```
 
 仅使用可信的预构建包。请从本版 GitHub Release 下载安装包，请勿直接安装 Git 源码或假定 npm 上的同名包属于守一。此操作不需要把聊天、记忆、文件或 API 密钥发给安装者。
 
 ## 与旧版共存
 
-## 记忆增强 · 2.2.0-beta.2
+## 记忆增强与旧版兼容
 
 在 **趣味交互 → 交互设置 → 记忆增强** 中管理。开关对使用同一数据目录的角色生效，个人偏好和经历按角色 ID 隔离。启用可视化后，右键菜单会出现「记忆星图」。
 

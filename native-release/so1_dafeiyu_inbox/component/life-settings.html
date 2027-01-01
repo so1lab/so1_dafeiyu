@@ -16,6 +16,7 @@
     <button type="button" data-page="behavior" aria-pressed="false">自主互动</button>
     <button type="button" data-page="motions" aria-pressed="false">动作搭配</button>
     <button type="button" data-page="memory" aria-pressed="false">记忆增强</button>
+    <button type="button" data-page="api" aria-pressed="false">本地接口</button>
   </nav>
   <main>
     <section id="games">
@@ -103,7 +104,20 @@
       <small>恢复前自动备份当前数据。导出包含本地记忆和已导入的知识库，不含原版聊天、仓库原件或人设。请妥善保管。</small>
     </fieldset>
   </section>
+  <section id="api" hidden>
+    <fieldset class="life-options">
+      <legend>本机控制 · 主角色</legend>
+      <label><input id="apiOn" type="checkbox" disabled>启用本地 API</label>
+      <code>http://127.0.0.1:18990</code>
+      <small id="apiStatus" role="status"></small>
+      <button id="apiCopy" disabled>复制访问令牌</button>
+      <button id="apiReset" disabled>重置令牌</button>
+      <small>授权程序可点播 WebM 动作、移动桌宠和显示气泡。仅将令牌交给可信程序。重置会使旧令牌失效并停止接口任务。</small>
+      <small>关闭设置窗口后继续运行。关闭接口会取消接口任务并停止监听。使用说明见安装包 docs/LOCAL_API.md。</small>
+    </fieldset>
+  </section>
   </main>
+  <script defer src="api-ui.js"></script>
   <script defer src="memory-settings.js"></script>
 </body>
 </html>

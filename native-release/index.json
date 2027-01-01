@@ -11,7 +11,7 @@
         "zh": "SO1 桌面趣味交互 · 大肥鱼",
         "en": "SO1 Interactions for dsh-pet"
       },
-      "description": "Windows x64，需启用 dsh-pet 0.4.15。独立交互版提供隔空手势、游戏模式、文件仓库、图标整理、可选 QQ 动画和记忆增强（新装默认关闭，旧库先备份再启用）。沿用原桌宠聊天配置。默认启用桌面观察，文件片段可能发送给模型，可在交互设置中关闭。",
+      "description": "Windows x64，需启用 dsh-pet 0.4.15。独立交互版提供隔空手势、游戏模式、文件仓库、图标整理、可选 QQ 动画和记忆增强（新装默认关闭，旧库先备份再启用）。本地 WebM 控制 API 默认关闭。沿用原桌宠聊天配置。默认启用桌面观察，文件片段可能发送给模型，可在交互设置中关闭。",
       "metadata": {
         "keywords": [
           "大肥鱼",
@@ -26,7 +26,10 @@
           "记忆星图",
           "大肥鱼插件",
           "大肥鱼交互",
-          "so1dafeiyu"
+          "so1dafeiyu",
+          "本地接口",
+          "WebM",
+          "API"
         ]
       },
       "icon": "so1_dafeiyu_inbox/component/dafeiyu-default.png",
@@ -36,6 +39,18 @@
         "url": "https://github.com/so1lab/dsh-pet-so1-interactions"
       },
       "versions": [
+        {
+          "version": "2.2.0-beta.3",
+          "publishTimestamp": 1798810511,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/so1lab/dsh-pet-so1-interactions",
+            "commit": "00e652392cefdfff1316a4f78287101c553e24bd"
+          },
+          "engines": {
+            "dsh": "0.2.2-rc.5 || 0.3.0-rc.4 || 0.3.0-rc.5 || 0.4.0-rc.1 || 0.4.0-rc.2"
+          }
+        },
         {
           "version": "2.2.0-beta.2",
           "publishTimestamp": 1798777737,

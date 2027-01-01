@@ -201,6 +201,8 @@ module.exports = function startLife({pets, data, config, save, host,hostReady,wa
   const canBackground=(pet,stationary=false)=>!disposed && !holds.get(pet)?.size &&
     !!latest.get(pet)?.[stationary?'stationaryReady':'backgroundReady'];
   return {acquire,status,settings,dispose,refresh,complete,canBackground,notebook,
+    apiReady:pet=>!disposed && !suspended && !holds.get(pet)?.size && pet.isVisible(),
+    acquireApi:(pet,cancel)=>holdBackground(pet,cancel,'本机交互接口',false),
     memoryView:notebook.memoryView,memoryChange:notebook.memoryChange,record:notebook.record,ingest:notebook.ingest,
     memoryPolicy:pet=>notebook.memoryPolicy(pet,latest.get(pet)?.working===true),
     rememberDecision:notebook.rememberDecision,recentDisdain:notebook.recentDisdain,
