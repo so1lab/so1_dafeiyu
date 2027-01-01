@@ -1,5 +1,9 @@
 .life-panel { max-width: 730px; margin: auto; padding: 18px 22px; }
 .life-panel nav { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; background: var(--canvas); padding-block: 12px; border-bottom: 1px solid var(--line); }
+#memory small { grid-column:1/-1; line-height:1.6; color:var(--muted); }
+#memory select { width:100%; min-width:0; font:inherit; }
+#memory button { min-height:32px; }
+@media(max-width:490px){ #memory fieldset {grid-template-columns:1fr;} }
 .life-panel fieldset { min-inline-size: 0; }
 .life-options {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px;

@@ -1,0 +1,110 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),vm=require('node:vm');
+const {create}=require('../component/memory-service.cjs');
+const open=require('../component/pet-memory.cjs');
+const python=process.env.SO1_TEST_PYTHON||'python';
+function setup(t){
+  const data=fs.mkdtempSync(path.join(os.tmpdir(),'SO1-记忆测试-'));
+  const main={id:'main',isDestroyed:()=>false},second={...main,id:'other'};
+  const sessions=[];t.after(()=>{for(const s of sessions)s.dispose();fs.rmSync(data,{recursive:true,force:true});});
+  const start=async(extra={})=>{
+    const db=create({data,pets:new Map([['main',main],['other',second]]),petId:p=>p.id,
+      availableClips:[],version:'test',python,...extra});
+    sessions.push(db);await db.ready;return db;
+  };
+  return {data,main,start};
+}
+const set=(db,key,value)=>db.change('set',{key,value});
+test('新装默认关闭，启用后按角色隔离，关闭后升级仍不读取',async t=>{
+  const {data,start,main}=setup(t);
+  const db=await start();
+  db.record(main,'user.fed',{count:2});
+  assert.deepEqual(fs.readdirSync(data),[]);
+  await set(db,'enabled',true);
+  db.memoryChange('main',{op:'save',key:'note',value:'蓝鲸星球'});
+  assert.match(await db.context('main','蓝鲸'),/蓝鲸星球/);
+  assert.equal(await db.context('other','蓝鲸'),'');
+  await set(db,'events',false);
+  db.record(main,'user.fed',{count:2});assert(!fs.existsSync(path.join(data,'experiences.jsonl')));
+  await set(db,'preferences',false);assert.equal(await db.context('main','蓝鲸'),'');
+  await set(db,'graph',false);assert.equal(db.memoryView('main'),null);
+  await set(db,'enabled',false);db.dispose();
+  const before=fs.readFileSync(path.join(data,'memory.sqlite'));
+  const next=await start({version:'next'});
+  assert(!next.active());assert.equal(await next.context('main','蓝鲸'),'');
+  assert.deepEqual(before,fs.readFileSync(path.join(data,'memory.sqlite')));
+  await set(next,'enabled',true);
+  assert.equal(next.state().events,false);assert.equal(next.graph(),false);
+  await set(next,'preferences',true);
+  assert.match(await next.context('main','蓝鲸'),/蓝鲸星球/);
+});
+test('旧记忆先备份，导出可读取，恢复前备份，版本相同不重复备份',async t=>{
+  const {data,start}=setup(t);
+  const old=open(data);old.insert('main','note','原始记忆');old.close();
+  const db=await start();assert(db.active(),db.state().error);
+  assert.equal(db.state().backups.length,1);
+  const first=db.state().backups[0];
+  db.memoryChange('main',{op:'save',key:'note',value:'第二条'});
+  await db.change('backup');
+  const dir=path.join(data,'external');
+  await db.change('export',dir);
+  const copy=open(path.join(dir,fs.readdirSync(dir)[0]));
+  assert.equal(copy.snapshot('main').memories.length,2);copy.close();
+  const restored=await db.change('restore',first);
+  assert.equal(restored.error,'');assert.equal(restored.backups.length,3);
+  assert.equal(db.memoryView('main').memories.length,1);
+  db.dispose();const again=await start();
+  assert.equal(again.state().backups.length,3);
+  assert.match(await again.context('main','原始'),/原始记忆/);
+});
+test('损坏的旧库不覆盖，不影响独立交互',async t=>{
+  const {data,start}=setup(t),f=path.join(data,'memory.sqlite');
+  fs.writeFileSync(f,'broken!');
+  const db=await start();
+  assert(!db.active());assert(db.state().error);assert.equal(fs.readFileSync(f,'utf8'),'broken!');
+  assert.equal(await db.context('main','测试'),'');
+});
+test('召回桥只在开启时提供相关事实，停止后不再发送聊天请求',async t=>{
+  const {start}=setup(t);
+  const bridge=vm.createContext({setTimeout,clearTimeout});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../component/recall-support.txt'),'utf8'),bridge);
+  const host=async(_,route,raw)=>({body:JSON.stringify(bridge.so1Exchange(JSON.parse(raw)))});
+  const db=await start({host});
+  assert.equal(await bridge.so1Recall('main','偏好'),'');
+  await set(db,'enabled',true);
+  db.memoryChange('main',{op:'save',key:'note',value:'喜欢柚子'});
+  assert.match(await bridge.so1Recall('main','柚子'),/喜欢柚子/);
+  await set(db,'chat',false);
+  assert.equal(await bridge.so1Recall('main','柚子'),'');
+});
+test('已损坏的当前库可从有效快照恢复，原件另存，篡改过的备份不能覆盖',async t=>{
+  const {data,start}=setup(t);
+  const old=open(data);old.insert('main','note','蓝鲸');old.close();
+  const db=await start();
+  const first=db.state().backups[0];db.dispose();
+  fs.writeFileSync(path.join(data,'memory.sqlite'),'broken!');
+  const next=await start();assert.equal(next.active(),false);
+  const ok=await next.change('restore',first);
+  assert.equal(ok.error,'');assert.match(await next.context('main','蓝鲸'),/蓝鲸/);
+  const dir=path.join(data,'memory-recovery');
+  assert.equal(fs.readFileSync(path.join(dir,fs.readdirSync(dir)[0],'memory.sqlite'),'utf8'),'broken!');
+  fs.appendFileSync(path.join(data,'memory-backups',first,'memory.sqlite'),'modified');
+  const bad=await next.change('restore',first);assert.ok(bad.error);
+  next.dispose();const recovered=await start();assert.match(await recovered.context('main','蓝鲸'),/蓝鲸/);
+});
+test('仓库与知识关联开关互相独立，关闭星图不关闭对话',async t=>{
+  const {start,main}=setup(t);
+  let hits=0;
+  const db=await start({warehouse:async()=>{hits++;return {files:[{name:'蓝鲸.txt',path:'测试/蓝鲸.txt'}]}}});
+  await set(db,'enabled',true);
+  db.record(main,'user.fed',{count:3});
+  assert.match(await db.context('main','刚才做了什么'),/3 份/);
+  assert.match(await db.context('main','仓库里的蓝鲸'),/蓝鲸.txt/);
+  await set(db,'warehouse',false);
+  await set(db,'graph',false);
+  assert.equal(db.graph(),false);
+  await db.context('main','仓库里的蓝鲸');assert.equal(hits,1);
+  await set(db,'knowledge',false);assert.equal(db.state().knowledge,false);
+  assert.match(await db.context('main','刚才做了什么'),/3 份/);
+});

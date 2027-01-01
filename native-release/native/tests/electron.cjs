@@ -6,6 +6,7 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const root=path.resolve(process.argv[2]);
 const helper=path.join(root,'runtime/electron-helper');
 const entry=path.join(helper,'dsh-pet-inbox-v2');
+const inherited=process.argv[4];
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'SO1 isolated '));
 for(const key of ['appData','userData','sessionData','documents','desktop']){
   const dir=path.join(tmp,key);fs.mkdirSync(dir);app.setPath(key,dir);
@@ -16,6 +17,7 @@ app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.disableHardwareAcceleration();
 const data=path.join(app.getPath('userData'),'file-inbox');
 fs.mkdirSync(data);
+if(inherited)fs.cpSync(inherited,data,{recursive:true});
 fs.writeFileSync(path.join(data,'settings.json'),JSON.stringify({
   lifeEnabled:false,lifeAI:false,desktopObserve:false,root:path.join(tmp,'warehouse'),
   interactionProfiles:{main:{flags:{chatPrank:false},lines:{headPat:'测试台词'}}}
@@ -65,7 +67,7 @@ app.whenReady().then(async()=>{
   for(let i=0;i<45 && !await js('!!window.fishFeatures?.compatible');i++)await delay(100);
   assert.ok(await js('window.fishFeatures.compatible && window.petBridge && window.fishFeatures.drop'));
   assert.ok(ipcMain.listenerCount('inbox:game-mode')>0);
-  assert.ok(ipcMain.listenerCount('inbox:memory-open')===0);
+  assert.ok(ipcMain.listenerCount('inbox:memory-open')===1);
   assert.ok(ipcMain.listenerCount('inbox:library')>0);
   let panel;
   for(let i=0;i<40;i++){
@@ -74,6 +76,56 @@ app.whenReady().then(async()=>{
     if(panel && !panel.webContents.isLoading())break;
   }
   assert.ok(panel);
+  const settings=code=>panel.webContents.executeJavaScript(code);
+  const mem=()=>settings("fishSettings.memory('status')");
+  await settings("document.querySelector('[data-page=memory]').click()");
+  await delay(250);
+  const initial=await mem();
+  assert.equal(initial.active,!!inherited,JSON.stringify(initial));
+  assert.equal(await settings("document.getElementById('memory').hidden"),false);
+  if(!inherited){
+    assert(!fs.existsSync(path.join(data,'memory.sqlite')));
+    await settings("document.querySelector('[data-mem=enabled]').click()");
+    await delay(350);
+  }else assert.equal(initial.backups.length,1);
+  assert.equal((await mem()).active,true);
+  assert.equal(await js('window.so1MemoryGraph'),true);
+  assert.equal(await settings("document.querySelector('[data-mem=enabled]').checked"),true);
+  assert.equal(await settings("document.getElementById('openGraph').disabled"),false);
+  assert.equal(await settings("document.getElementById('memory').scrollWidth<=document.getElementById('memory').clientWidth+1"),true);
+  await settings("document.getElementById('openGraph').click()");
+  let graph;
+  for(let i=0;i<40;i++){
+    await delay(80);
+    graph=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('memory.html'));
+    if(graph&&!graph.webContents.isLoading())break;
+  }
+  assert.ok(graph);
+  const view=await graph.webContents.executeJavaScript("fishNotebook.view('main')");
+  assert.equal(view.available,true);
+  await delay(200);
+  assert.ok(await graph.webContents.executeJavaScript("document.getElementById('graphCount').textContent.length>0"),'star map must render');
+  if(process.env.SO1_TEST_SHOTS){
+    for(const [name,win] of [['graph',graph],['settings',panel]]){
+      win.webContents.invalidate();await delay(180);
+      fs.writeFileSync(path.join(process.env.SO1_TEST_SHOTS,name+'.png'),(await win.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).toPNG());
+    }
+  }
+  if(inherited)assert.ok(view.memories.some(r=>r.value==='SO1-upgrade-test'));
+  if(inherited){
+    assert.equal(view.knowledge[0].sections['demo.md'][0].title,'示例章节');
+    assert.ok(view.timeline.some(x=>x.id==='sample'));
+    const other=await graph.webContents.executeJavaScript("fishNotebook.view('main')");
+    assert.ok(other.memories.every(r=>r.value!=='other-test'));
+  }
+  assert.ok(view.actions.length>0);
+  await graph.webContents.executeJavaScript("fishNotebook.change('main',{op:'save',key:'note',value:'offline test'})");
+  const disabled=await settings("fishSettings.memory('set',{key:'enabled',value:false})");
+  assert.equal(disabled.active,false);
+  assert.equal(await js('window.so1MemoryGraph'),false);
+  assert.equal(require(path.join(entry,'memory-service.cjs')).options(data).enabled,false);
+  assert.ok(fs.existsSync(path.join(data,'memory.sqlite')));
+  await settings("document.querySelector('[data-page=games]').click()");
   const opts=await panel.webContents.executeJavaScript('window.fishSettings?.options()');
   assert.ok(opts,'settings API must return the active role');
   assert.equal(await panel.webContents.executeJavaScript('typeof window.fishSettings.persona'), 'undefined');
@@ -165,7 +217,8 @@ app.whenReady().then(async()=>{
   assert.ok(await js('sprites[0].videoB.currentTime<4.5'));
   await frames(7,{});
   assert.ok(await js('sprites[0].videoB.currentTime>=5'));
-  await frames(49,{});
+  // Landing uses the video clock, with a 2.3 s wall-clock fallback under load.
+  for(let i=0;i<65&&await js('sprites[0].fishTaskGuard.tokens.size');i++)await frames(1,{});
   assert.equal(await js('sprites[0].fishTaskGuard.tokens.size'),0);
   // The hand remained visible during landing. A new open-palm wake must not be needed.
   await js('window.thrown=false; sprites[0].assetRoot="fallback";void 0');
@@ -178,7 +231,7 @@ app.whenReady().then(async()=>{
   assert.equal(await js('sprites[0].fishTaskGuard.tokens.size'),0);
   cp.spawn=spawn;pet.isVisible=visible;
   assert.ok(BrowserWindow.getAllWindows().every(w=>!w.isVisible()));
-  assert.ok(!fs.existsSync(path.join(data,'memory.sqlite')));
+  assert.ok(fs.existsSync(path.join(data,'memory.sqlite')));
   assert.ok(fs.existsSync(path.join(tmp,'warehouse','照片图片')));
   assert.ok(fs.existsSync(path.join(tmp,'warehouse','视频')));
   return {clips:opts.clips.length,roles:Object.keys(opts.roles).length};

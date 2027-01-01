@@ -1,6 +1,6 @@
 {
   "name": "dsh-pet-so1-interactions",
-  "version": "2.2.0-beta.1",
+  "version": "2.2.0-beta.2",
   "description": "SO1 桌面趣味交互扩展 · 给 dsh-pet 增加鼠标与窗口互动、游戏模式、文件仓库、桌面图标整理、隔空手势和可选 QQ 动画，沿用原桌宠对话设置。",
   "author": "守一 · SO1",
   "license": "SEE LICENSE IN LICENSE",
@@ -37,6 +37,7 @@
     "NATIVE.md",
     "START_HERE.md",
     "docs/game-mode/*.png",
+    "docs/memory/*.png",
     "docs/guide.html",
     "fangzhou-qr.jpg",
     "so1_dafeiyu_inbox/component/*",

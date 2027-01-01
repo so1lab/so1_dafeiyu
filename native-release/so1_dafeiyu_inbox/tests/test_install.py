@@ -145,7 +145,7 @@ module.exports={chat,handleDesktopRoutes,calls:()=>calls};
     assert 'life-awareness' not in patched and 'life-persona' not in patched
     assert 'desktop-dialogue' in patched and 'life-plan' in patched
     assert (helper / "dsh-pet-inbox-v2/main.cjs").is_file()
-    assert not list((root.parent/"so1_dafeiyu/releases").glob("*/experience.cjs"))
+    assert list((root.parent/"so1_dafeiyu/releases").glob("*/experience.cjs"))
     subprocess.run(["node", "--check", str(host)], check=True)
     install("--uninstall")
     for p, text in files.items():

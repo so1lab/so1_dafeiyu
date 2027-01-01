@@ -34,18 +34,28 @@ module.exports = function lifePulse(createLife, env, saved, walk, installReactio
     const life = s.fishLife = {brain, enabled:true, held:false, internal:false, owns:false,
       activity:null, phase:null, raf:null, generation:0, externalUntil:0, env, lastInput:0,
       homePending:false, stable:0, previousPos:null, clips, walk};
-    life.session=Date.now()+'-'+Math.random().toString(36).slice(2);life.seq=0;
+    life.session=Date.now()+'-'+Math.random().toString(36).slice(2);life.seq=0;life.events=[];
+    life.fact=(type,details={})=>{
+      const fact={id:life.session+':'+(++life.seq),session:life.session,seq:life.seq,petId:s.pet.id,type,details,at:Date.now()};
+      if(!life.env.recording)return;
+      life.events.push(fact);
+      if(life.events.length>128)life.events.shift();
+      // preload 转发使用户操作及时落盘；tick 的带确认重传覆盖暂时未接入 preload 的情况。
+      window.postMessage?.({type:'fish-life-fact',fact},'*');
+    };
     const finish=(status,reason='',decision='重新安排')=>{
       if(!life.run || !['preparing','running','paused'].includes(life.run.status))return;
       life.run.status=status;life.run.endedAt=Date.now();
       const details={runId:life.run.id,episodeId:life.run.episodeId,clip:life.run.clip,activity:life.run.activity,phase:life.run.phase,reason,decision,source:life.run.source};
       if(status==='interrupted' && !['quiet','external'].includes(life.run.activity))life.previous={...details,at:Date.now()};
+      life.fact('activity.'+status,details);
     };
     life.finish=finish;
     const request=(activity,clip,phase='',source='local')=>{
       const reason=source==='reaction'?phase:source==='host'?'宿主或用户任务请求动作':life.planReason || '本地行为安排';
       const episodeId=source==='host'?s.fishDesktopEpisodeId:undefined;
-      life.run={id:life.session+':run:'+(++life.seq),activity,clip,phase,status:'preparing',requestedAt:Date.now(),source,reason,episodeId};
+      life.run={id:life.session+':run:'+(life.seq+1),activity,clip,phase,status:'preparing',requestedAt:Date.now(),source,reason,episodeId};
+      life.fact('activity.requested',{runId:life.run.id,episodeId,clip,activity,phase,source,reason});
     };
     const home=brain.state.home, area=env.area;
     if(home && area && env.enabled && !env.busy && !s.positionPickPending && !s.dragState.active && !s.frozen && !s.sleeping && s.moveRef===null && !s.pendingMove) {
@@ -122,11 +132,12 @@ module.exports = function lifePulse(createLife, env, saved, walk, installReactio
       (!video.src || video.src.endsWith(encodeURIComponent(life.run.clip)+'.webm'));
     const playing=event=>{
       if(currentVideo(event.target) && !s.pending && (life.phase==='sleep-loop' || (s.sleeping && s.sleepPhase==='loop')) && life.run.phase!=='持续睡眠') {
-        life.run.phase='持续睡眠';
+        life.run.phase='持续睡眠';life.fact('activity.phase',{runId:life.run.id,activity:'nap',phase:'持续睡眠'});
       }
       if(currentVideo(event.target) && !s.pending && ['preparing','paused'].includes(life.run.status)) {
         life.run.status='running';life.run.startedAt=Date.now();
         if(life.run.source==='reaction')life.reactions?.speak();
+        life.fact('activity.started',{runId:life.run.id,episodeId:life.run.episodeId,clip:life.run.clip,activity:life.run.activity,phase:life.run.phase,source:life.run.source});
       }
     };
     const ended=event=>{
@@ -142,7 +153,8 @@ module.exports = function lifePulse(createLife, env, saved, walk, installReactio
     };
     const paused=event=>{
       if(currentVideo(event.target) && !event.target.ended && life.run.status==='running') {
-        life.run.status='paused';
+        life.run.status='paused';life.fact('activity.paused',{runId:life.run.id,activity:life.run.activity,
+          phase:life.run.phase,reason:event.type==='pause'?'播放暂停':'等待媒体数据'});
       }
     };
     for(const video of [s.videoA,s.videoB]) {
@@ -224,7 +236,8 @@ module.exports = function lifePulse(createLife, env, saved, walk, installReactio
       if(!event.isTrusted || !event.target.closest?.('.pet-hit')) return;
       if(s.fishDesktopVisitToken){s.fishDesktopVisitToken=null;s.fishDesktopEpisodeId=null;s.stopMove();}
       life.lastInput=Date.now();
-      if(event.type==='pointerdown'){life.homePending={...s.pos};life.pointer={...s.pos};}
+      if(event.type==='pointerdown'){life.homePending={...s.pos};life.pointer={...s.pos};life.fact('user.pointer_down');}
+      else life.fact('user.file_hover');
       const owned=life.owns || life.reactions?.active;
       life.reactions?.release();
       stop(event.type==='pointerdown'?'你按下了桌宠':'文件拖入桌宠上方','等待本次操作结束再安排');brain.interrupt(Date.now());life.externalUntil=Date.now()+25000;
@@ -236,6 +249,8 @@ module.exports = function lifePulse(createLife, env, saved, walk, installReactio
     const pointerUp=event=>{
       if(!event.isTrusted || !life.pointer)return;
       const moved=s.dragState.dragging || Math.hypot(s.pos.x-life.pointer.x,s.pos.y-life.pointer.y)>8;
+      const direction=s.pos.x-life.pointer.x<-8?'向左':s.pos.x-life.pointer.x>8?'向右':s.pos.y-life.pointer.y<-8?'向上':s.pos.y-life.pointer.y>8?'向下':'';
+      life.fact(moved?'user.dragged':'user.clicked',moved?{direction}:{});
       if(moved){
         // 拖动结束后只留一小段稳定时间，实际抛掷或拖动仍由实时状态保护。
         life.externalUntil=Date.now()+350;
@@ -253,7 +268,7 @@ module.exports = function lifePulse(createLife, env, saved, walk, installReactio
       if(!previous || Date.now()-previous.at>600000 || blocked() || !life.enabled || life.env.quietMode ||
         life.env.fullscreen || !life.env.visible ||
         !['observe','stretch','play','rest'].includes(previous.activity) || !clips[previous.activity])return false;
-      brain.resume(previous.activity,Date.now());life.externalUntil=0;
+      brain.resume(previous.activity,Date.now());life.externalUntil=0;life.fact('user.requested_resume');
       life.lastPlan=null;return true;
     };
     window.addEventListener('beforeunload', stop, {once:true});
@@ -267,7 +282,12 @@ module.exports = function lifePulse(createLife, env, saved, walk, installReactio
     };
   }
   const life=s.fishLife, now=env.now;
+  if(env.ack?.session===life.session)life.events=life.events.filter(e=>e.seq>env.ack.seq);
+  for(const [key,type] of [['menuOpen','user.opened_menu'],['chatOpen','user.opened_chat'],['todoOpen','user.opened_todo']]) {
+    if(s[key] && !life['seen_'+key])life.fact(type);life['seen_'+key]=!!s[key];
+  }
   const wasHeld=life.held, wasEnabled=life.enabled;
+  if(!env.recording)life.events.length=0;
   life.env=env; life.enabled=env.enabled;
   life.reactions?.update();
   if(env.busy && !wasHeld) life.hold();
@@ -290,7 +310,7 @@ module.exports = function lifePulse(createLife, env, saved, walk, installReactio
     life.previousPos={...p};
     if(life.stable>=2) {
       if(Math.hypot(p.x-life.homePending.x,p.y-life.homePending.y)>8)
-        {life.brain.rememberHome({rx:(p.x+s.halfW)/VIEW.w,ry:(p.y+s.halfH)/VIEW.h},now);}
+        {life.brain.rememberHome({rx:(p.x+s.halfW)/VIEW.w,ry:(p.y+s.halfH)/VIEW.h},now);life.fact('user.position_settled');}
       life.homePending=false; life.stable=0;
     }
   }
@@ -322,7 +342,7 @@ module.exports = function lifePulse(createLife, env, saved, walk, installReactio
   return {id:s.pet.id, ...plan, enabled:life.enabled, held:env.busy,
     body:hit && offset ? {x:offset.x+hit.x,y:offset.y+hit.y,width:hit.w,height:hit.h} : null,
     phase:life.phase,clip:s.anim,home:life.brain.state.home,self:life.run || null,previous:life.previous || null,
-    working,
+    session:life.session,seq:life.seq,events:life.events.slice(),working,
     stationaryReady:working && !env.busy && !interacting && !physical && !env.fullscreen &&
       !env.quietMode && !env.suspended && env.visible && now-life.lastInput>2000,
     backgroundReady:!s.pet.fixedEnabled && (life.enabled?plan.planning.ready:

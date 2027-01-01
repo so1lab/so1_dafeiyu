@@ -27,6 +27,32 @@ module.exports=function lifeSettings({life,senderPet,pets,host,interactions}){
   });
   const panelId=e=>e.senderFrame===e.sender.mainFrame &&
     [...panels].find(([,win])=>!win.isDestroyed() && win.webContents===e.sender)?.[0];
+  ipcMain.handle('inbox:memory-settings',async(e,action,arg)=>{
+    const id=panelId(e);
+    if(!id)return null;
+    const win=panels.get(id),db=life.notebook;
+    const {dialog}=require('electron');
+    await db.ready;
+    if(db.state().busy)return db.state();
+    if(action==='graph'){life.memoryPanel.open();return db.state();}
+    if(action==='export'){
+      const selected=await dialog.showOpenDialog(win,{title:'导出本机记忆',properties:['openDirectory','createDirectory']});
+      if(selected.canceled)return db.state();
+      arg=selected.filePaths[0];
+    }else if(action==='restore'){
+      if(!db.state().backups.includes(arg))return db.state();
+      const choice=await dialog.showMessageBox(win,{type:'question',message:'恢复这份本机记忆？',
+        detail:arg+'\n会先保存当前数据，再替换快照包含的记忆文件。',buttons:['取消','备份并恢复'],defaultId:0,cancelId:0});
+      if(choice.response!==1)return db.state();
+    }else if(!['set','status','backup'].includes(action))return null;
+    else if(action!=='set')arg=undefined;
+    if(['restore','set'].includes(action))life.memoryPanel.close();
+    try{
+      const s=await db.change(action,arg);
+      if(action==='set')life.refresh();
+      return {...s,message:{backup:'本机备份已保存',restore:'已恢复选中的快照',export:'已导出独立副本'}[action]};
+    }catch{return {...db.state(),message:'操作未完成，请检查数据库和目录权限。'};}
+  });
   ipcMain.handle('inbox:life',(e,patch)=>{
     const id=panelId(e);
     if(!id)return null;

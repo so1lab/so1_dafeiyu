@@ -78,7 +78,7 @@ test('悬停满 1.2 秒才挥手，出画才说话，生活采样不打断，停
   assert.equal(s.anim,'待机');assert.equal(s.whisperOn,false);
   advance(50000);move();advance(1200);
   assert.equal(s.anim,'待机');
-  assert.equal(life.events,undefined);
+  assert.equal(life.events.length,0);
 });
 
 test('鼠标移出、按下、穿透离开和拖入文件会取消计时',()=>{

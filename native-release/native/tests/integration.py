@@ -30,7 +30,7 @@ def inspect_package(tar):
         names = package.getnames()
         assert all(n.startswith('package/') and '..' not in Path(n).parts for n in names)
         assert not any(re.search(r'\.(sqlite|db|log|jsonl|pyc|env|key)$|runtime.json|file-inbox|__pycache__|node_modules', n) for n in names)
-        assert not any(Path(n).name.startswith(('memory','knowledge','pet-memory','awareness-','persona-','experience.','warehouse_memory','import_knowledge')) for n in names)
+        assert not any(Path(n).name in ('memory.json','memory-options.json','settings.json','life-state.json','main-config.jsonc') for n in names)
         assert sum(n.endswith('.webm') for n in names) == 19
         for n in ['native/index.mjs','native/runtime.py','native/dist/dsh-pet.LICENSE','cordis.patch.yml']:
             assert 'package/'+n in names
@@ -43,7 +43,7 @@ def inspect_package(tar):
         print('package verified:', len(names), 'files')
 
 
-def check(pet, bundle, lab):
+def check(pet, bundle, lab, upgrade=None):
     home = lab / 'home'
     profile = home / 'profiles/so1-test'
     host = profile / 'node_modules/dsh-pet'
@@ -123,6 +123,53 @@ def check(pet, bundle, lab):
                 proc.wait(timeout=10)
     execute([*cli,'--profile','so1-test','--from-default-profile','web','--dump-config'])
     plugin('add',str(pet))
+    if upgrade:
+        old,intermediate=upgrade
+        plugin('add',str(old))
+        assert json.loads((ext/'package.json').read_text())['version']=='2.1.0-beta.17'
+        dbdir=user/'AppData/Roaming/dsh-pet-electron-helper/file-inbox'
+        dbdir.mkdir(parents=True)
+        engine=ext/'so1_dafeiyu_inbox/component/pet-memory.cjs'
+        js="""const open=require(process.argv[1]);const db=open(process.argv[2]);if(process.argv[3]==='seed'){db.insert('main','note','SO1-upgrade-test');db.insert('other','note','other-test');db.insert('main','persona','calm');}console.log(db.snapshot('main').memories.length,db.snapshot('other').memories.length,db.chatContext('main').some(v=>v.text==='SO1-upgrade-test'));db.close();"""
+        def probe(action):return execute(['node','-e',js,str(engine),str(dbdir),action],private).strip()
+        assert probe('seed')=='2 1 true'
+        import sqlite3
+        with sqlite3.connect(dbdir/'knowledge.sqlite') as db:
+            db.execute('CREATE TABLE libraries(id,label,version,documents,passages)')
+            db.execute('INSERT INTO libraries VALUES (?,?,?,?,?)',('demo','示例库','v1','["demo.md"]',1))
+            db.execute('CREATE TABLE passages(domain,document,title)')
+            db.execute("INSERT INTO passages VALUES ('demo','demo.md','示例章节')")
+        db.close()
+        (dbdir/'life-state.json').write_text('{"version":1,"pets":{}}')
+        (dbdir/'experiences.jsonl').write_text(json.dumps(dict(petId='main',type='user.fed',id='sample',at=1700000000000,details={'count':1},text='模拟投喂'))+'\n')
+        def hashes():return {x:y for x,y in tree(dbdir).items() if x.name in ['memory.sqlite','knowledge.sqlite','experiences.jsonl','life-state.json']}
+        before=hashes()
+        assert len(before)==4
+        print('Old version seeded',probe('check'),flush=True)
+        before=hashes()
+
+        result=lab/'electron.json'
+        electron_env=private.copy()
+        del electron_env['ELECTRON_RUN_AS_NODE']
+        for step in ('direct','via-independent'):
+            if step=='via-independent':
+                plugin('add',str(intermediate))
+                assert not engine.exists()
+                assert before==hashes()
+            plugin('add',str(bundle))
+            assert json.loads((ext/'package.json').read_text())['version']==json.loads((ROOT/'package.json').read_text())['version']
+            assert before==hashes()
+            if step=='direct':
+                boot(True)
+                runtime,=(profile/'so1_dafeiyu/native').iterdir()
+            try:
+                execute([str(ELECTRON),str(ROOT/'native/tests/electron.cjs'),str(runtime),str(result),str(dbdir)],electron_env)
+            except Exception:
+                if result.exists():print(result.read_text('utf8')[:600])
+                raise
+            print(step,result.read_text('utf8')[:120],flush=True)
+            assert before==hashes()
+        return
     original=tree(host)
     plugin('add',str(bundle))
     boot(True)
@@ -130,11 +177,15 @@ def check(pet, bundle, lab):
     runtime,=cache.iterdir()
     # Only the interaction routes and relocated profile name may differ.
     body=(runtime/'lib/index.js').read_bytes()
+    # The only chat change may be an optional, read-only system suffix.
+    assert body.count(b'await so1Recall(petId,text)')==1
+    body=body.replace(b' + (await so1Recall(petId,text))',b'')
+    body=re.sub(rb'/\* BEGIN optional SO1 recall \*/.*?/\* END optional SO1 recall \*/',b'',body,flags=re.S)
     left, tail=body.split(b'/* BEGIN inbox analysis */')
     _,right=tail.split(b'/* END inbox analysis */')
     upstream=(host/'lib/index.js').read_bytes()
     assert left+right==upstream.replace(b'profile: profileNameFrom(PACKAGE_ROOT) ?? ""',b'profile: "so1-test"')
-    print('Host chat, persona and memory pipeline byte-identical')
+    print('Upstream unchanged except optional recall and interaction routes')
     # Simulate the manager removing/re-adding a bundle in this temporary profile.
     manifest=profile/'package.json'
     both=manifest.read_bytes()
@@ -171,14 +222,15 @@ def check(pet, bundle, lab):
     assert json.loads((legacy/'runtime/electron-helper/dsh-pet-inbox-v2/runtime.json').read_text())['legacy']
     assert (legacy/'lib/index.js').read_bytes().count(b'/* BEGIN fish QQ group */')==0
     assert (legacy/'runtime/electron-helper/main.js').read_bytes().count(b'// dsh-pet-inbox v2')==1
-    print('legacy migration OK, no chat hooks, one desktop loader')
+    print('legacy migration OK, no QQ hook, one desktop loader')
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('pet',type=Path)
     parser.add_argument('bundle',type=Path)
+    parser.add_argument('--upgrade',nargs=2,type=Path,metavar=('LEGACY_TGZ','STANDALONE_TGZ'))
     args=parser.parse_args()
     inspect_package(args.bundle)
     with tempfile.TemporaryDirectory(prefix='SO1 DSH 集成 ') as temp:
-        check(args.pet.resolve(),args.bundle.resolve(),Path(temp))
+        check(args.pet.resolve(),args.bundle.resolve(),Path(temp),[x.resolve() for x in args.upgrade] if args.upgrade else None)

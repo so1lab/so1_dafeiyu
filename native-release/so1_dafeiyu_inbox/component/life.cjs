@@ -9,12 +9,21 @@ const {allows} = require('./interactions.cjs');
 const walk = require('./actions.json').walk;
 const taskGuard=require('./task-guard.cjs');
 
-module.exports = function startLife({pets, data, config, save, host}) {
+module.exports = function startLife({pets, data, config, save, host,hostReady,warehouse}) {
   let saved={};
   let availableClips=[];
   try { availableClips=fs.readdirSync(path.resolve(require('./asset-base.cjs'),'.')).filter(n=>n.endsWith('.webm')).map(n=>n.slice(0,-5)); } catch {}
   const holds=new Map(),running=new Set(),latest=new Map(),background=new Map();
   let desktop=null;
+  const petId=pet=>latest.get(pet)?.id || [...pets.entries()].find(([,p])=>p===pet)?.[0] || 'main';
+  const runtime=require('./runtime.json');
+  function syncGraph(pet,on){
+    if(!pet.isDestroyed())void pet.webContents.executeJavaScript('window.so1MemoryGraph='+!!on+';void 0').catch(()=>{});
+  }
+  const notebook=require('./memory-service.cjs').create({data,pets,host,hostReady,warehouse,petId,availableClips,
+    python:runtime.python,version:runtime.version,notify:on=>{for(const pet of pets.values())syncGraph(pet,on);}});
+  for(const pet of pets.values())pet.webContents.on('did-finish-load',()=>syncGraph(pet,notebook.graph()));
+  const acks=new WeakMap();
   const qqReply=availableClips.includes(require('./actions.json').qqReply.clip)?require('./qq-reply.cjs')(acquireReply):null;
   // Activity and cooldown state live only for this helper session.
   const planner=require('./life-planner.cjs')({host});
@@ -86,11 +95,14 @@ module.exports = function startLife({pets, data, config, save, host}) {
         enabled:config.lifeEnabled!==false, aiEnabled:config.lifeAI!==false,visible:pet.isVisible(), area:work,
         foregroundOverlap:!fresh || (!!fg && !foreground.desktop && foreground.pid!==process.pid &&
           center.x>fg.x && center.x<fg.x+fg.width && center.y>fg.y && center.y<fg.y+fg.height),
-        defaultAssets:true,availableClips};
+        defaultAssets:true,availableClips,recording:notebook.recording(),ack:acks.get(pet),
+        persona:notebook.memoryPolicy(pet).persona};
       const result=await pet.webContents.executeJavaScript(
         '('+pulse.toString()+')('+core.toString()+','+JSON.stringify(env)+','+JSON.stringify(saved)+','+JSON.stringify(walk)+','+desktopReactions.toString()+')');
       if(result && !disposed) {
         latest.set(pet,result); saved[result.id]=result.state;
+        for(const fact of result.events||[])notebook.ingest(pet,fact);
+        acks.set(pet,{session:result.session,seq:result.seq});
         planner.consider(pet,result,env,async plan=>{
           if(disposed || pet.isDestroyed() || !pet.isVisible() || suspended || config.lifeEnabled===false ||
             config.lifeAI===false || config.lifeQuiet || holds.get(pet)?.size)return false;
@@ -159,6 +171,7 @@ module.exports = function startLife({pets, data, config, save, host}) {
     save(); refresh(); return status();
   }
   function complete(pet,details={}) {
+    notebook.record(pet,'task.filed',details);
 
     if(pet && !pet.isDestroyed())pet.webContents.executeJavaScript(
       "if(typeof sprites!=='undefined') sprites[0]?.fishLife?.brain.complete(Date.now()); undefined;"
@@ -174,7 +187,7 @@ module.exports = function startLife({pets, data, config, save, host}) {
         source:s.source,planning:s.planning,planner:planner.status(p)}))};
   }
   function dispose() {
-    if(disposed)return; disposed=true;clearInterval(timer);stopQQWatch?.();desktop?.dispose();sensor?.kill();planner.dispose();
+    if(disposed)return; disposed=true;notebook.dispose();clearInterval(timer);stopQQWatch?.();desktop?.dispose();sensor?.kill();planner.dispose();
     powerMonitor.removeListener('suspend',suspend); powerMonitor.removeListener('lock-screen',suspend);
     powerMonitor.removeListener('resume',resume); powerMonitor.removeListener('unlock-screen',resume);
     app.removeListener('before-quit',dispose); holds.clear(); latest.clear();
@@ -187,7 +200,10 @@ module.exports = function startLife({pets, data, config, save, host}) {
   const stopQQWatch=qqReply?.watch(data,()=>{const pet=pets.get('main');return pet && !pet.isDestroyed()?pet:null;});
   const canBackground=(pet,stationary=false)=>!disposed && !holds.get(pet)?.size &&
     !!latest.get(pet)?.[stationary?'stationaryReady':'backgroundReady'];
-  return {acquire,status,settings,dispose,refresh,complete,canBackground,
+  return {acquire,status,settings,dispose,refresh,complete,canBackground,notebook,
+    memoryView:notebook.memoryView,memoryChange:notebook.memoryChange,record:notebook.record,ingest:notebook.ingest,
+    memoryPolicy:pet=>notebook.memoryPolicy(pet,latest.get(pet)?.working===true),
+    rememberDecision:notebook.rememberDecision,recentDisdain:notebook.recentDisdain,
     attachDesktop:value=>desktop=value,
     acquireBackground(pet,cancel,stationary=false){
       if(!canBackground(pet,stationary))return null;

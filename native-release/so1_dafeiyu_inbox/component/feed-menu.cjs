@@ -10,13 +10,14 @@ module.exports=function installFeedMenu(installed=[],extension=[],desktopTidy=fa
     {label:'隔空互动',hint:'抓取 · 弹飞',action:'fish-hands'},
     {label:'交互设置',action:'fish-life-settings'}
   ]};
+  const graph={label:'记忆星图',action:'fish-memory-cabin'};
   const tidy={label:'规整桌面图标',action:'fish-tidy-preview'};
   const types={label:'查看图标类型',action:'fish-tidy-types'};
   const grouped={label:'按类型整理桌面',action:'fish-tidy-grouped'};
   const mischievous={label:'坏心眼整理桌面',action:'fish-tidy-mischievous'};
   const undo={label:'撤销桌面整理',action:'fish-tidy-undo'};
   const stop={label:'停止桌面整理',action:'fish-tidy-stop'};
-  const actions=new Set([feed.action,...tools.children.map(item=>item.action),tidy.action,types.action,grouped.action,mischievous.action,undo.action,stop.action]);
+  const actions=new Set([graph.action,feed.action,...tools.children.map(item=>item.action),tidy.action,types.action,grouped.action,mischievous.action,undo.action,stop.action]);
   const custom=new Set(extension);
   const local=new Set(installed);
   function addPreviews(tree){
@@ -56,6 +57,10 @@ module.exports=function installFeedMenu(installed=[],extension=[],desktopTidy=fa
         ...(flags.tidy===false?[]:[{label:'规整桌面图标',children:[{...tidy,label:'推回左侧'},grouped,types]}]),
         ...(flags.prank?[mischievous]:[]),...(state?.canUndo?[undo]:[])];
       tree[tree.indexOf(tools)]={...tools,children:[...tools.children,...desktopActions]};
+    }
+    if(window.so1MemoryGraph){
+      const i=tree.findIndex(x=>x.label==='趣味交互'&&x.children?.some(c=>c.action==='fish-life-settings'));
+      if(i>=0)tree[i]={...tree[i],children:[...tree[i].children,graph]};
     }
     addPreviews(tree);
     return mount.call(this,{...options,tree,onAction(leaf){

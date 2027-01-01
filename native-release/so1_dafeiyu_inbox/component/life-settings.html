@@ -15,6 +15,7 @@
     <button type="button" data-page="games" aria-pressed="true">玩法管理</button>
     <button type="button" data-page="behavior" aria-pressed="false">自主互动</button>
     <button type="button" data-page="motions" aria-pressed="false">动作搭配</button>
+    <button type="button" data-page="memory" aria-pressed="false">记忆增强</button>
   </nav>
   <main>
     <section id="games">
@@ -76,6 +77,33 @@
       <div class="life-actions"><button type="button" data-replan>重新规划</button> <button type="button" data-resume hidden>继续刚才的小活动</button></div>
       <small>开启规划后会向模型发送当前活动、可选动作与空闲时长等即时状态。</small>
     </section>
+  <section id="memory" hidden>
+    <fieldset class="life-options">
+      <legend>本机记忆</legend>
+      <label><input type="checkbox" data-mem="enabled" disabled>启用 SO1 记忆系统</label>
+      <button id="openGraph" disabled>打开记忆星图</button>
+      <small id="memState" role="status"></small>
+    </fieldset>
+    <fieldset class="life-options">
+      <legend>记录与关联</legend>
+      <label><input type="checkbox" data-mem="events" disabled>记录互动经历</label>
+      <label><input type="checkbox" data-mem="preferences" disabled>记住用户偏好</label>
+      <label><input type="checkbox" data-mem="chat" disabled>对话关联长期记忆</label>
+      <label><input type="checkbox" data-mem="warehouse" disabled>关联文件仓库</label>
+      <label><input type="checkbox" data-mem="knowledge" disabled>关联本地知识库</label>
+      <label><input type="checkbox" data-mem="graph" disabled>记忆星图可视化</label>
+      <small>设置对本机所有角色生效，偏好和经历按角色区分。开启对话关联后，匹配的记忆、文件名或知识片段可能发送给当前模型。不会改写人设。</small>
+    </fieldset>
+    <fieldset class="life-options">
+      <legend>数据保护</legend>
+      <select id="snapshot" aria-label="选择本机备份"></select>
+      <button id="restoreMemory" disabled>恢复选中备份</button>
+      <button id="backupMemory" disabled>备份记忆</button>
+      <button id="exportMemory" disabled>导出到文件夹</button>
+      <small>恢复前自动备份当前数据。导出包含本地记忆和已导入的知识库，不含原版聊天、仓库原件或人设。请妥善保管。</small>
+    </fieldset>
+  </section>
   </main>
+  <script defer src="memory-settings.js"></script>
 </body>
 </html>

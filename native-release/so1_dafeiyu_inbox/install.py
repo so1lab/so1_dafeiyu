@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-VERSION = "2.2.0-beta.1"
+VERSION = "2.2.0-beta.2"
 TESTED_HOST = "0.4.15"
 SOURCE = Path(__file__).resolve().parent / "component"
 # 保留旧版运行目录及注入标记，让已有安装继续原位升级和卸载。
@@ -116,7 +116,7 @@ def prepare_host(raw, uninstall):
     end = b"/* END inbox analysis */"
     if raw.count(anchor)!=1 or b"async function generateWith(ctx, llm, sel, request)" not in raw:
         raise ValueError("当前宿主不兼容分析接口。")
-    # Only extend the desktop RPC router. Never register a conversation or memory hook.
+    # Never connect a private QQ bridge from this installer.
     if b"/* BEGIN fish experience support */" in raw or b"/* BEGIN fish QQ group */" in raw:
         raise ValueError("检测到旧版聊天扩展，请先用原版本还原 dsh-pet 再安装独立交互版。")
     changed = raw
@@ -128,6 +128,25 @@ def prepare_host(raw, uninstall):
         snippet = b"".join((SOURCE/name).read_bytes().replace(b"\r\n",b"\n")
                            for name in ("analysis-route.txt","life-plan-route.txt"))
         changed = changed.replace(anchor,anchor+start+b"\n"+snippet+end)
+    # Add a reversible read-only context hook on supported native providers.
+    marker=b"/* BEGIN optional SO1 recall */"
+    stop=b"/* END optional SO1 recall */"
+    plain=b"system: body.system,"
+    linked=b"system: body.system + (await so1Recall(petId,text)),"
+    if changed.count(marker)!=changed.count(stop) or changed.count(marker)>1:
+        raise ValueError("记忆入口不完整")
+    if marker in changed:
+        changed=changed[:changed.index(marker)]+changed[changed.index(stop)+len(stop):]
+        changed=changed.replace(linked,plain)
+    if not uninstall and changed.count(plain)==1:
+        support=(SOURCE/"recall-support.txt").read_bytes().replace(b"\r\n",b"\n")
+        route=b'''if(input.rest==="so1-recall"){
+        if(input.method!=="POST")return methodNotAllowed();
+        try{return okResult(so1Exchange(JSON.parse(input.body)));}catch{return okResult({ok:false});}
+    }
+    '''
+        changed=changed.replace(anchor,marker+b"\n"+support+stop+anchor).replace(plain,linked)
+        changed=changed.replace(anchor+start,anchor+start+b"\n"+route)
     return changed
 
 

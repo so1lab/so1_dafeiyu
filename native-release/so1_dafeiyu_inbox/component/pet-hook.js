@@ -8,7 +8,9 @@
       courier.send('inbox:chat-mischief',event.data.text);
     if(event.source===window && event.data?.type==='fish-hands')courier.send('inbox:hands');
     if(event.source===window && event.data?.type==='fish-game-mode')courier.send('inbox:game-mode');
+    if(event.source===window && event.data?.type==='fish-life-fact')courier.send('inbox:life-fact',event.data.fact);
     if(event.source===window && event.data?.type==='fish-feed-recommendation')courier.send('inbox:feed-recommendation');
+    if(event.source===window && event.data?.type==='fish-memory-cabin')courier.send('inbox:memory-open');
     if(event.source===window && event.data?.type==='fish-open-warehouse')courier.send('inbox:library');
     if(event.source===window && event.data?.type==='fish-life-settings')courier.send('inbox:life-settings-open');
     if(event.source===window && ['fish-tidy-preview','fish-tidy-types','fish-tidy-grouped','fish-tidy-mischievous','fish-tidy-undo','fish-tidy-stop'].includes(event.data?.type))

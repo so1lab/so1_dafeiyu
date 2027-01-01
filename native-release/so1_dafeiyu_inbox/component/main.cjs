@@ -18,7 +18,7 @@ module.exports = function startInbox(pets,host,hostReady) {
   config.lifeAI ??= true;
   const clips=fs.readdirSync(path.resolve(require('./asset-base.cjs'),'.')).filter(n=>n.endsWith('.webm')).map(n=>n.slice(0,-5)).sort((a,b)=>a.localeCompare(b,'zh-CN'));
   const interactions=create(pets,config,save,clips);
-  const life = require('./life.cjs')({pets,data,config,save,host,hostReady});
+  const life = require('./life.cjs')({pets,data,config,save,host,hostReady,warehouse:()=>runWorker({action:'warehouse_memory'},root())});
   const docs=app.getPath('documents');
   const oldDefault=path.join(docs,'桌宠收纳箱');
   const custom=config.root && path.resolve(config.root)!==path.resolve(oldDefault);
@@ -48,7 +48,7 @@ module.exports = function startInbox(pets,host,hostReady) {
       const python = JSON.parse(fs.readFileSync(path.join(__dirname,'runtime.json'))).python;
       const child = spawn(python,['-X','utf8',path.join(__dirname,'worker.py'),target,path.join(data,'history.sqlite')],
         {windowsHide:true,stdio:['pipe','pipe','pipe']});
-      const timer=['sample','desktop_excerpt'].includes(req.action)?setTimeout(()=>child.kill(),3500):null;
+      const timer=['sample','desktop_excerpt','warehouse_memory'].includes(req.action)?setTimeout(()=>child.kill(),3500):null;
       let result, errorText = '';
       child.on('error',reject);
       child.stdin.on('error',reject);
@@ -91,7 +91,9 @@ module.exports = function startInbox(pets,host,hostReady) {
     const stopQQDesktop=require('./qq-desktop-command.cjs')(data,report=>tidy.fromQQ(pets.get('main'),report));
     app.once('before-quit',stopQQDesktop);
   }
+  life.memoryPanel=require('./memory-panel.cjs')({life,senderPet,warehouse:()=>runWorker({action:'warehouse_memory'},root())});
   require('./life-settings.cjs')({life,senderPet,pets,host,interactions});
+  ipcMain.on('inbox:life-fact',(e,fact)=>{const pet=senderPet(e);if(pet)try{life.ingest(pet,fact);}catch(err){console.warn('[fish-life] 经历未能写盘',err.message);}});
   // 悬停只处理预览。真正的吞件由 inbox:auto 校验路径、进入 queue 后发起。
   ipcMain.on('inbox:mouth-pose',(e,stage)=>{
     const pet=senderPet(e);
@@ -142,7 +144,9 @@ module.exports = function startInbox(pets,host,hostReady) {
     }catch(err){say(err.message);}
   });
   async function performArchive(pet,groups,allFiled,journey={}) {
-    return require('./archive.cjs')(pet,groups,arrived,allFiled,journey);
+    let done=false;
+    try{done=await require('./archive.cjs')(pet,groups,arrived,allFiled,journey);}
+    finally{life.record(pet,done===true?'task.delivery_completed':'task.delivery_interrupted',{batch:journey.batch});}
   }
   function animate(pet,groups,allFiled=true,batch){
     pet=pet || pets.values().next().value;
@@ -158,6 +162,8 @@ module.exports = function startInbox(pets,host,hostReady) {
   function queue(req,pet) {
     tidy.interrupt(pet);
     const batchId=req.action==='drop'?require('node:crypto').randomUUID():null;
+    if(req.action==='drop'){life.record(pet,'user.fed',{count:new Set(req.paths).size,batch:batchId});life.record(pet,'task.queued',{batch:batchId});}
+    if(req.action==='undo')life.record(pet,'user.undo');
     const releaseLife=life.acquire(pet);
     if(pet)mouthHolds.get(pet)?.();
     const target = root();
@@ -196,7 +202,7 @@ module.exports = function startInbox(pets,host,hostReady) {
     tail = tail.then(async () => {
       let result;
       if(req.action==='drop'){
-        const batch=batchId,groups=new Map();
+        const batch=batchId,groups=new Map();life.record(pet,'task.started',{batch});
         const paths=[...new Set(req.paths)];
         let done=0,success=0;
         const failed=[];
@@ -209,6 +215,8 @@ module.exports = function startInbox(pets,host,hostReady) {
               console.warn('[inbox] 单文件处理失败',error.message);
               result={message:'有文件未能收纳，请核对原位置'};
             }
+            if(result.deliveries?.length)life.record(pet,'task.file_filed',{batch,count:result.deliveries.reduce((n,g)=>n+g.count,0),
+              folders:result.deliveries.map(g=>path.basename(g.folder))});
             if(!result.deliveries?.length && fs.existsSync(file))failed.push(file);
             for(const group of result.deliveries || []){
               success+=group.count;
@@ -220,6 +228,7 @@ module.exports = function startInbox(pets,host,hostReady) {
           }
         }finally{clearTimeout(notice);}
         if(success>0)life.complete(pet,{count:success,batch,folders:[...groups.keys()].map(p=>path.basename(p))});
+        if(success<paths.length)life.record(pet,'task.failed',{count:paths.length-success,batch});
         if(paths.length>1)result={message:'已归档 '+success+'/'+paths.length+' 项'};
         if(groups.size && !config.reduced){
           const first=[...groups.values()][0];
@@ -234,6 +243,7 @@ module.exports = function startInbox(pets,host,hostReady) {
         }
       }else {
         result=await worker(req,target);
+        if(req.action==='adjust' && result?.message==='分类已调整')life.record(pet,'user.corrected',{count:1,folders:[path.basename(req.folder)]});
       }
       if (result.rows) {
         const content = result.rows.map(([src,dst,status,reason]) => [status,src,dst,reason].filter(Boolean).join('\n')).join('\n\n');

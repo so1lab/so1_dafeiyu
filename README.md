@@ -59,44 +59,52 @@
 
 > 从视频找到这里？新版项目在 [dsh-pet-so1-interactions](https://github.com/so1lab/dsh-pet-so1-interactions)。两个仓库发布相同的安装包，只需安装一次。[查看完整源码和使用说明](native-release/)
 
-## 独立交互版 2.2.0-beta.1
+## 安装 2.2.0-beta.2
 
-只增加桌面玩法。沿用原版和其他插件提供的聊天、模型、角色与记忆。你可以自由换角色、换动作。游戏模式、隔空手势、鼠标和窗口互动、文件收纳、桌面图标整理、可选 QQ 动画都能单独使用。
+[下载 Windows ZIP](https://github.com/so1lab/so1_dafeiyu/releases/download/v2.2.0-beta.2/dsh-pet-so1-interactions-2.2.0-beta.2-windows.zip) · [下载插件 TGZ](https://github.com/so1lab/so1_dafeiyu/releases/download/v2.2.0-beta.2/dsh-pet-so1-interactions-2.2.0-beta.2.tgz) · [安装指南](START_HERE.md)
 
-**Windows x64 · dsh-pet 0.4.15 · 已验证 DSH 0.4.0-rc.2**　[下载 Windows 安装包](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.2.0-beta.1/dsh-pet-so1-interactions-2.2.0-beta.1-windows.zip) · [npm](https://www.npmjs.com/package/dsh-pet-so1-interactions/v/2.2.0-beta.1)
+Windows x64 · Python 3.10+ · 已验证 DSH 0.4.0-rc.2 和 dsh-pet 0.4.15。先确认原版桌宠可用。**老用户请先看下方备份步骤**，无需卸载旧版或重复安装。
 
-升级前请注意，旧版 SO1 的记忆星图、知识库和人设编辑入口已移出。已有数据不会自动迁移到其他插件。依赖个人定制 QQ 桥接或旧版记忆功能的用户请保留原环境。
+- **手动安装**　把 ZIP 完整解压到新文件夹，运行 `install-native.cmd`，核对配置后安装，从托盘退出并重启 DSH。TGZ 供手动加载插件使用，二选一即可。
+- **社区索引**　在支持自定义索引的 DSH 中添加 `https://raw.githubusercontent.com/so1lab/dsh-pet-so1-interactions/main/index.json`，搜索「守一」，确认版本号。
+- **一句话安装**　复制下面这句话给本机智能体。
 
-[安装与停用](native-release/NATIVE.md) · [使用手册](native-release/so1_dafeiyu_inbox/README.md) · [数据说明](native-release/README.md#数据与隐私)
+> 请按 https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md 安装或升级 SO1 2.2.0-beta.2，先检查兼容性并备份旧数据，保留我的角色、记忆、聊天、文件仓库和 QQ 配置。遇到个人定制版请先停下，不要覆盖。
 
-## 一句话安装
+## 记忆增强 · 2.2.0-beta.2
 
-将下面这句话发给能联网并在本机执行命令的智能体。
+右键桌宠，打开 **趣味交互 → 交互设置 → 记忆增强**。开启「记忆星图可视化」后，从 **趣味交互 → 记忆星图** 查看经历和管理偏好。
 
-> 请按 https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md 给我安装或升级 SO1 独立交互版 2.2.0-beta.1，保留我的角色、聊天、记忆、QQ 配置和文件仓库。遇到个人定制版请先停下，不要覆盖。
+| 你的情况 | 升级后会怎样 |
+| --- | --- |
+| 用过旧版星图 | 检测到 `memory.sqlite`、`knowledge.sqlite` 或非空 `experiences.jsonl` 时，首次加载前先备份并校验，成功后沿用旧数据 |
+| 升到 2.2.0-beta.1 后入口消失 | 入口消失不代表文件被删除。保留原数据目录，直接升级，无需降级 |
+| 首次安装且没有旧数据 | 默认关闭，想用时再打开 |
+| 之前手动关闭过 | 保留关闭选择。关闭不会删除数据，重新打开即可继续使用 |
 
-安装后重启 DSH，在桌宠右键菜单的「趣味交互 → 交互设置」确认版本。文件收纳会移动原件，自动活动和桌面观察可在交互设置里关闭。
+可以分别开关 **记录互动经历、记住用户偏好、对话关联长期记忆、关联文件仓库、关联本地知识库、记忆星图可视化**。例如只想看星图，就关闭「对话关联长期记忆」。只想聊天时能记事，也可以隐藏星图。
 
+同一数据目录共享开关，偏好和经历按角色 ID 区分。只有主角色能关联仓库和知识库。对话关联可能把相关经历、偏好、文件名或知识片段发给当前模型。原桌宠的人设和 QQ 回复逻辑保持不变。
 
-## 在 DSH 里搜索安装
+### 老用户升级与恢复
 
-先在 Windows x64 上安装并启用 **dsh-pet 0.4.15**，确认原桌宠能运行。以下步骤适用于带有「自定义插件索引」的 DSH 桌面版，找不到这个选项时，可用下方一句话安装或 Windows ZIP。
+1. **先备份**。保存工作，从托盘完全退出 DSH。将 `%APPDATA%\dsh-pet-electron-helper\file-inbox` 整个文件夹复制到安全位置。原版资料 `%USERPROFILE%\.dsh\dsh-pet` 和仓库原件另行备份。有定制宿主或私人 QQ 桥接时请保留原环境，在独立配置测试。
+2. **原地升级**。沿用原 Windows 账户、数据目录和角色 ID。重启后检查记忆增强开关，打开星图核对一条熟悉的经历或偏好。若内容为空，先检查角色、路径和开关，不要清空目录重装。
+3. **需要恢复时**，在记忆增强中从本机 `memory-backups` 选择有效快照。恢复前会再备份当前数据。遇到损坏时记忆功能会停用，恢复时损坏原件可留在 `memory-recovery`。没有有效快照时请保留现场和手动副本。
 
-1. 打开 **插件 → 实验性插件 → 自定义插件索引**，开启后进入 **发现 → 添加索引源**。
-2. 粘贴下面的地址。每个 DSH 配置只需添加一次。
+自动备份只覆盖存在的 `memory.sqlite`、`knowledge.sqlite`、`experiences.jsonl` 和 `life-state.json`。开关另存于 `memory-options.json`。聊天、人设、QQ 桥接和仓库原文件不在自动备份内。导出副本请私下保存，恢复列表只显示本机快照。
 
-   ```text
-   https://raw.githubusercontent.com/so1lab/dsh-pet-so1-interactions/main/index.json
-   ```
+<details>
+<summary>查看记忆设置和星图示例（模拟数据）</summary>
 
-3. 选择 **守一 · SO1 桌宠插件**，搜索 **大肥鱼**、**SO1** 或 **dsh-pet-so1-interactions**。打开详情，核对来源和版本后点 **安装**。当前索引指向固定提交的 Windows 预构建包，需要 Git 和 GitHub 网络连接。
-4. 保存工作，从托盘退出并重启 DSH，右键桌宠查看 **趣味交互**。如果卡片显示「已安装」，请进入已安装的组合包查看版本，无需重复安装。
+![记忆增强设置](native-release/docs/memory/settings.png)
+![记忆星图](native-release/docs/memory/graph.png)
 
-这是守一维护的社区索引。也可以解压上方 ZIP，运行 `install-native.cmd`，或在已启用原版桌宠的环境中使用以下命令。三种方式任选一种。
+</details>
 
-```sh
-dsh plugin --profile desktop add dsh-pet-so1-interactions@2.2.0-beta.1
-```
+[查看本版完整玩法和隐私说明](native-release/README.md) · [原生插件使用说明](native-release/NATIVE.md)
+
+以下折叠部分为旧版资料，安装新版请使用上方链接。
 
 <details>
 <summary>早期视频对应的旧版资料，以下步骤不适用于独立版</summary>

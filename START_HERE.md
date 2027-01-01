@@ -1,10 +1,12 @@
 # 安装独立交互版
 
-Windows x64 · dsh-pet 0.4.15 · 已验证 DSH 0.4.0-rc.2 · SO1 2.2.0-beta.1。需要 Python 3.10+。
+Windows x64 · dsh-pet 0.4.15 · 已验证 DSH 0.4.0-rc.2 · SO1 2.2.0-beta.2。需要 Python 3.10+。
 
-> 请按 https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md 给我安装或升级 SO1 独立交互版 2.2.0-beta.1，保留我的角色、聊天、记忆、QQ 配置和文件仓库。遇到个人定制版请先停下，不要覆盖。
+> 请按随附的 NATIVE.md 给我安装或升级 SO1 独立交互版 2.2.0-beta.2，保留我的角色、聊天、记忆、QQ 配置和文件仓库。遇到个人定制版请先停下，不要覆盖。
 
-[下载 Windows ZIP](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.2.0-beta.1/dsh-pet-so1-interactions-2.2.0-beta.1-windows.zip) 或下载 [安装脚本](https://github.com/so1lab/dsh-pet-so1-interactions/raw/main/install-so1.py)。使用脚本时先运行 `python install-so1.py --check`，核对目标和版本后再运行 `python install-so1.py`。脚本会校验 ZIP 的 SHA-256。安装方式任选一种。[详细说明](https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/NATIVE.md)
+[下载本版安装包](https://github.com/so1lab/dsh-pet-so1-interactions/releases/tag/v2.2.0-beta.2) · [升级前备份说明](README.md#老用户升级与恢复)
+
+智能体可下载 [install-so1.py](https://raw.githubusercontent.com/so1lab/dsh-pet-so1-interactions/v2.2.0-beta.2/install-so1.py)，先运行 `python install-so1.py --check`。检查通过并完成备份后运行 `python install-so1.py`，脚本会校验 ZIP 的 SHA-256。已手动安装则跳过脚本。
 
 1. 在目标 DSH 配置中确认原版桌宠可用。已有个人版宿主或 QQ 桥接时不要覆盖，请另选测试配置。
 2. 把 ZIP 解压到一个新文件夹，运行 install-native.cmd，核对目标后安装。保留聊天、角色、记忆、知识库和文件仓库。
@@ -13,3 +15,13 @@ Windows x64 · dsh-pet 0.4.15 · 已验证 DSH 0.4.0-rc.2 · SO1 2.2.0-beta.1。
 5. QQ 动画需要另行安装。未经本人明确要求不配置远程桌面控制。交互插件不接管 QQ 消息生成。
 
 停用 SO1 组合包并重启即可恢复原版桌宠。已有文件仍在原仓库。
+
+## 记忆增强 · 2.2.0-beta.2
+
+在 **趣味交互 → 交互设置 → 记忆增强** 中管理。开关对使用同一数据目录的角色生效，个人偏好和经历按角色 ID 隔离。启用可视化后，右键菜单会出现「记忆星图」。
+
+- 首次安装默认关闭。检测到已有 SO1 记忆库、知识库或非空经历记录时，先备份再启用。曾手动关闭的用户保持关闭。关闭不删数据。
+- 可以分别选择记录互动经历、记住用户偏好、对话关联长期记忆、关联文件仓库、关联本地知识库和记忆星图可视化。偏好在星图管理页维护。关闭星图仍可保留对话关联。
+- 桌宠仍使用原有角色和聊天模型。对话关联会将相关偏好、经历、知识片段或文件名作为参考发给当前模型。仅希望本地查看星图时请关闭对话关联。仓库和知识库只关联主角色。
+- 备份和恢复仅针对 SO1 的记忆、知识库、经历及旧活动状态。恢复前另存当前数据，备份未包含的文件保留原样。导出会在所选目录中创建含校验清单的本地副本，请勿上传或公开。此版恢复列表仅列出本机备份。
+- Windows 默认数据目录为 %APPDATA%\dsh-pet-electron-helper\file-inbox。开关保存在 memory-options.json，备份位于 memory-backups。损坏时停用记忆，保留原件。在有可用备份时可恢复，必要时损坏原件单独放在 memory-recovery。原版聊天、人设、仓库原件及个人 QQ 桥接不属于备份范围。升级前建议退出 DSH，另存整个数据目录。
