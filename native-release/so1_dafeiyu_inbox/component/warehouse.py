@@ -1,6 +1,5 @@
 """资料库目录、常用媒体类型，以及旧默认路径的可重试迁移。"""
 import json
-import os
 import sqlite3
 from contextlib import closing
 import sys

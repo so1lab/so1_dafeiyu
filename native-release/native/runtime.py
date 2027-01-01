@@ -1,7 +1,6 @@
 """Build a content-addressed private runtime. Never run the legacy installer on the real pet."""
 import hashlib
 import json
-import os
 from pathlib import Path
 import sys
 import tempfile
