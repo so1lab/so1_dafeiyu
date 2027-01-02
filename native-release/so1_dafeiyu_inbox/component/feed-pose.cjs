@@ -2,7 +2,7 @@
 
 // 在桌宠窗口运行。检查和换动作放在同一次调用里，避免检查完又进入睡眠。
 // 宿主每次按下宠物都会重建 dragState，可识别两次检查之间已经完成的拖拽。
-function rendererStep(op, key, clip, expires, expectedGen) {
+function rendererStep(op, key, clip, expires, expectedGen, portable) {
   if (typeof sprites === 'undefined' || !sprites[0] || Date.now() > expires) return false;
   const s = sprites[0];
   if (s.frozen || s.dragState?.active || typeof s.sleeping !== 'boolean') return false;
@@ -47,6 +47,7 @@ function rendererStep(op, key, clip, expires, expectedGen) {
     const failed = () => finish(false);
     const watch = setInterval(() => {
       if (Date.now() >= expires || !valid()) finish(false);
+      else if(portable && !s.pending && video.currentTime>=.85)ended();
     }, 100);
     video.addEventListener('ended', ended);
     video.addEventListener('error', failed);
@@ -71,10 +72,10 @@ module.exports = function feedPoses({pets, host, actionsFor, wakeMs=30000, reque
   const waking = new WeakMap();
   let serial = 0;
   const available = pet => pet && !pet.isDestroyed() && pet.isVisible();
-  function step(pet, op, key, clip, timeout=renderMs, gen) {
+  function step(pet, op, key, clip, timeout=renderMs, gen, portable=false) {
     return bounded(() => {
       if (!available(pet)) return false;
-      const args = [op, key, clip, Date.now()+timeout, gen];
+      const args = [op, key, clip, Date.now()+timeout, gen, portable];
       return pet.webContents.executeJavaScript('('+rendererStep.toString()+')(...'+JSON.stringify(args)+')');
     }, timeout);
   }
@@ -115,7 +116,8 @@ module.exports = function feedPoses({pets, host, actionsFor, wakeMs=30000, reque
   // 只有通过来源、权限与路径校验的实际投放才进入这里。唤醒和文件分类可并行，
   // 吞件与送件则由 main 的演出队列按批次串行执行。
   function begin(pet) {
-    const clip = actionsFor(pet).bite?.clip;
+    const bite = actionsFor(pet).bite;
+    const clip = bite?.clip;
     const ready = step(pet, 'inspect', ++serial).then(async state => {
       if (!state || !await wakeIfSleeping(pet, state)) return null;
       return state.key;
@@ -125,7 +127,7 @@ module.exports = function feedPoses({pets, host, actionsFor, wakeMs=30000, reque
       async bite() {
         const key = await ready;
         if (key == null) return false;
-        played = await step(pet, 'bite', key, clip, biteMs);
+        played = await step(pet, 'bite', key, clip, biteMs, null, !!bite?.portable);
         return !!played;
       },
       async canDeliver() {

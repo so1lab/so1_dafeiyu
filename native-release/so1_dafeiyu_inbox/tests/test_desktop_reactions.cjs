@@ -50,7 +50,7 @@ function harness(){
   const rub=(y=30)=>{for(const x of [20,55,21,60]){move(x,y);advance(95);}};
   tick();
   const lock=(action,key)=>vm.runInContext('('+guard.toString()+')('+JSON.stringify(action)+','+JSON.stringify(key)+')',ctx);
-  return {s,flags,send,advance,tick,move,rub,words,listeners,lock,life:s.fishLife};
+  return {win,s,flags,send,advance,tick,move,rub,words,listeners,lock,life:s.fishLife};
 }
 
 test('任务打断摸头后，没有后续送件也应在最后一次解锁时立即退出吞件末帧',()=>{
@@ -142,4 +142,17 @@ test('其他角色不串用默认台词，关闭开关和释放窗口后不响�
   assert.deepEqual(h.words,['偷看一下']);
   h.flags.mouseGreeting=true;h.move();h.life.dispose();h.advance(1500);
   assert.equal(h.listeners.get('mousemove').size,0);assert.equal(h.s.anim,'待机');
+});
+
+test('工坊替代默认招手和摸头，每轮空闲只请求一次',()=>{
+  const h=harness(),events=[];
+  h.win.postMessage=v=>{if(v.type==='so1-workshop-trigger')events.push(v.kind);};
+  const rule={period:'any',cooldown:5,idleSeconds:30};
+  h.flags.workshop={mouseGreeting:rule,idle:rule,headPat:rule};
+  h.move();h.advance(1300);
+  assert.equal(h.s.anim,'待机');
+  h.rub();
+  h.tick({idle:32});h.tick({idle:33});
+  h.tick({idle:0});h.tick({idle:31});
+  assert.deepEqual(events,['mouseGreeting','headPat','idle','idle']);
 });

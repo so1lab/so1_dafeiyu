@@ -181,6 +181,37 @@ async function pose(id,clip,startAt,endAt,rate,shove,mirror){
   }
 }
 
+// Foreign clips have no SO1 frame markers. Keep the real icon transaction unchanged,
+// but wait only for a short visible beat, never seek to another character's frame.
+async function beat(id,clip,ms,face,start){
+  const s=sprites[0];
+  const check=()=>{
+    if(s.fishTidyToken!==id || s.dragState.active || s.menuOpen || s.chatOpen || s.frozen ||
+      s.sleeping || s.fishLife?.env?.suspended || s.fishLife?.env?.fullscreen)throw Error('动作已中断');
+  };
+  check();
+  if(start){
+    s.fishTidyThinking?.();
+    s.stopMove();s.stopThrow();
+    if(face)s.facing=face;
+    s.switchTo(clip,false);
+  }
+  const gen=s.gen;
+  let shown=0;
+  const end=performance.now()+ms+1250;
+  for(;;){
+    check();
+    if(s.gen!==gen || s.anim!==clip)throw Error('动作已切换');
+    const v=s.front===0?s.videoA:s.videoB;
+    const now=performance.now();
+    if(!s.pending && v.readyState>=2){
+      if(!shown)shown=now;
+      if(now-shown>=ms)return;
+    }
+    if(now>=end || (!s.pending && v.error))throw Error('动作未就绪');
+    await new Promise(resolve=>setTimeout(resolve,16));
+  }
+}
 module.exports=function motion(pet,id){
   const actions=require('./interactions.cjs').actionsFor(pet);
   const run=(fn,...args)=>evaluate(pet,fn,...args);
@@ -190,7 +221,7 @@ module.exports=function motion(pet,id){
   const sweep=actions.desktopSweep;
   const scan=actions.desktopScan;
   const magic=actions.magic;
-  return {
+  const actor={
     begin:()=>run(begin,id),
     line:(text,ms)=>run(line,text,ms),
     scanStart:()=>gesture(scan.clip,0,scan.lightMs/1000,1.42,'left'),
@@ -224,7 +255,7 @@ module.exports=function motion(pet,id){
       const minY=area.y+g.h/2,maxY=area.y+area.height-g.h/2;
       const facing=next.x>point.x?'right':'left';
       const side=facing==='left'?1:-1;
-      const contact=sweeping?await run(sweepOffset,sweep.contactPoint,facing):null;
+      const contact=sweeping && !sweep.portable?await run(sweepOffset,sweep.contactPoint,facing):null;
       // Aim at the edge of the real 32px flight icon using the new clip's tail position.
       const offsetX=contact?side*13-contact.x*g.z:g.w*.43*side;
       const offsetY=contact?5-contact.y*g.z:-g.w*.08-dy*g.h*.18;
@@ -236,4 +267,30 @@ module.exports=function motion(pet,id){
     },
     end:()=>pet.isDestroyed()?Promise.resolve():run(ready,id,actions.idle.clip).catch(()=>{})
   };
+  const start=(a,ms,dir=null)=>run(beat,id,a.clip,ms,dir,true);
+  const hold=(a,ms=0)=>run(beat,id,a.clip,ms,null,false);
+  if(scan.portable)Object.assign(actor,{
+    scanStart:()=>start(scan,220,'left'),scanObserve:()=>hold(scan,380),
+    scanNod:()=>hold(scan,210),scanFinish:()=>hold(scan,120)
+  });
+  if(actions.think?.portable)Object.assign(actor,{
+    batchThink:()=>start(actions.think,330,'left'),showThought:()=>hold(actions.think,220),
+    keepThinking:()=>hold(actions.think)
+  });
+  if(magic.portable)Object.assign(actor,{
+    batchCast:()=>start(magic,390,'left'),finishBatchCast:()=>hold(magic,240)
+  });
+  if(push.portable){
+    actor.push=(continuing,dir='left')=>start(push,continuing?110:290,dir);
+    actor.follow=(from,to)=>run(follow,id,(to.x-from.x)/pet.webContents.getZoomFactor(),
+      (to.y-from.y)/pet.webContents.getZoomFactor(),false);
+  }
+  if(sweep.portable)Object.assign(actor,{
+    sweep:(dir='left')=>start(sweep,340,dir),trackSweep:(_,ms)=>hold(sweep,ms),
+    recoverSweep:()=>hold(sweep,130)
+  });
+  for(const [method,key,ms] of [['praise','celebrate',1050],['sleeves','sleeves',360],['rest','rest',540]]){
+    if(actions[key]?.portable)actor[method]=()=>start(actions[key],ms);
+  }
+  return actor;
 };

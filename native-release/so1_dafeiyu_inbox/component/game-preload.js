@@ -10,7 +10,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   };
   peek.onerror=stopPeek;
   const lift=document.querySelector('#lift');
-  let dragging=false,classicLift=false;
+  let dragging=false,classicLift=false,classicPeek=false;
   const cue=()=>classicLift && lift.duration>8 ? .85 : 0;
   lift.onloadedmetadata=()=>{lift.currentTime=cue();};
   // The stock clip lowers the pet near its end. Repeat just the airborne section.
@@ -32,9 +32,10 @@ window.addEventListener('DOMContentLoaded',()=>{
     video.onloadeddata=()=>send('ready');
     video.onerror=()=>send('error');
     video.src=data.src;
+    classicPeek=!!data.classicPeek;
     if(data.peekSrc){
       // Skip the standing lead-in. The surprise at 3.6s cues retraction.
-      peek.onloadedmetadata=()=>{peek.currentTime=.68;};
+      peek.onloadedmetadata=()=>{peek.currentTime=classicPeek ? .68 : 0;};
       peek.src=data.peekSrc;
     }
     classicLift=data.classicLift;
@@ -46,7 +47,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     clearTimeout(leanTimer);
     const caught=body.classList.contains('caught');
     if(phase==='caught'){
-      if(body.classList.contains('peeking') && peek.duration>3.7){
+      if(classicPeek && body.classList.contains('peeking') && peek.duration>3.7){
         peek.currentTime=3.49;void peek.play().catch(stopPeek);
       }
       body.classList.replace('peek','caught');
@@ -64,7 +65,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       rail.animate([{scale:'1 1'},{scale:'1.6 1.12'},{scale:'.8 .85'},{scale:'1 1'}],{duration:680});
     }
     if(phase==='hidden' && body.classList.contains('peeking')){
-      cleanup=setTimeout(()=>{stopPeek();if(!peek.error)peek.currentTime=.68;},510);
+      cleanup=setTimeout(()=>{stopPeek();if(!peek.error)peek.currentTime=classicPeek ? .68 : 0;},510);
     }else stopPeek();
     body.classList.remove('approach','arrival','open','peek','hidden');
     body.classList.add(phase);
@@ -77,7 +78,7 @@ window.addEventListener('DOMContentLoaded',()=>{
         if(variant==='curious')leanTimer=setTimeout(()=>body.style.setProperty('--depth','35vw'),1150);
       }
       if(phase==='peek' && peek.readyState>=2 && !peek.error){
-        const start=variant==='quick'?2.28:.68;
+        const start=classicPeek?(variant==='quick'?2.28:.68):0;
         if(Math.abs(peek.currentTime-start)>.06)peek.currentTime=start;
         body.classList.add('peeking');
         void peek.play().catch(stopPeek);

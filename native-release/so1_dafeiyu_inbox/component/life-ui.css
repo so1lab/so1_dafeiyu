@@ -58,3 +58,17 @@
   .motion-row input { grid-column: 1 / -1; }
   #mapStatus:empty { display: none; }
 }
+
+.life-panel nav button {flex:auto; padding-inline:5px;}
+#scenePresets {display:flex; gap:8px; margin-top:14px;}
+#scenePresets button {flex:1;}
+#sceneControls {background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:16px 0;}
+#sceneControls legend {color:var(--accent);font-weight:600;padding:0 6px;}
+#sceneControls label {display:flex;align-items:center;gap:8px;min-height:44px;}
+#sceneControls span {color:var(--accent);font-weight:600;}
+#sceneControls input,#sceneControls select {min-width:0;width:69%;margin-left:auto;}
+#sceneControls input[type=range] {flex:1;width:auto;}
+#sceneControls output {font-variant-numeric:tabular-nums;min-width:76px;text-align:right;}
+#sceneStatus {color:var(--muted);font-size:13px;}
+#scene .life-actions {flex-wrap:wrap;}
+@media(max-width:540px){.life-panel nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}}

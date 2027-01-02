@@ -35,8 +35,8 @@ module.exports=function setupFeed(pets,desktopTidy=false){
       return;
     }
     const window=new BrowserWindow({
-      title:'算力推荐',width:502,height:625,minWidth:350,minHeight:435,show:false,
-      autoHideMenuBar:true,backgroundColor:'#f1f5fb',
+      title:'算力推荐',icon:path.join(__dirname,'so1-logo.png'),width:540,height:706,minWidth:350,minHeight:435,show:false,
+      autoHideMenuBar:true,backgroundColor:'#ffffff',
       webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}
     });
     panel=window;

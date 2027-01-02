@@ -112,24 +112,29 @@ module.exports=function installHands(create,guard,area,id){
       guard('acquire',id);
       s.fishLife?.hold('隔空互动');
       s.stopMove();s.stopThrow();
+      // A role can switch roots before the next settings sync. Never play the previous root's clips.
+      const features=window.fishFeatures;
+      const mapped=features && features.assetRoot===s.assetRoot?features.gestures:null;
       const drag=s.animations.drag?.[0]||s.animations.idle[0];
+      const ownLift=mapped?.lifted?.source!=='idle' && mapped?.lifted?.clip;
+      const ownFlick=mapped?.flick?.source!=='idle' && mapped?.flick?.clip;
       if(out.action==='grab'){
         held={dx:s.pos.x-out.x,dy:s.pos.y-out.y,x:s.pos.x,y:s.pos.y,at:now};
-        if(s.assetRoot==='main'&&s.videoA&&s.videoB){
+        if(s.assetRoot==='main'&&(!mapped || ownLift===liftClip)&&s.videoA&&s.videoB){
           held.video=s.front===0?s.videoB:s.videoA;
           held.fallback=drag;
           s.switchTo(liftClip,true);
-        }else s.switchTo(drag,false);
+        }else s.switchTo(mapped?.lifted?.portable && ownLift || drag,false);
       }else{
         flight=now||1;
-        if(s.assetRoot==='main'&&s.videoA&&s.videoB){
+        if(s.assetRoot==='main'&&(!mapped || ownFlick===clip)&&s.videoA&&s.videoB){
           const video=s.front===0?s.videoB:s.videoA;
           const {scale,translate}=video.style;
           const height=Math.max(0,Math.min(r.h*.43,s.pos.y+r.y-box.y-6));
           roll={video,height,original:{scale,translate}};
           s.switchTo(clip,true);
         }else{
-          s.playOnce(drag);
+          s.playOnce(mapped?.flick?.portable && ownFlick || drag);
           s.throwWith(90,1.15);
         }
       }

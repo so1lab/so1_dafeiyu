@@ -10,6 +10,7 @@ const shortLine=value=>typeof value==='string'
   ?Array.from(value.replace(/\s+/gu,' ').trim()).slice(0,40).join(''):'';
 const roles={
   ...reactionRoles,
+  gamePeek:['游戏探头','歪头偷看'],lifted:['被提起','被提起来'],flick:['被弹飞','弹飞又爬起'],
   ready:['等待投喂','啊呜等投喂'],bite:['吞下文件','啊呜吞件'],walk:['送件行走'],place:['放入文件'],celebrate:['完成邀功'],
   desktopDiscover:['发现目标'],desktopWalk:['靠近目标'],desktopPeek:['查看文件'],desktopReaction:['看完反应'],
   desktopPush:['推图标'],desktopSweep:['扫尾巴'],desktopScan:['扫描桌面'],magic:['施法'],qqReply:['回复 QQ'],
@@ -23,19 +24,9 @@ const features={mouseGreeting:true,headPat:true,windowPeek:true,reactionSpeech:t
 const sessions=new WeakMap();
 const actionsFor=pet=>sessions.get(pet)?.actions || defaults;
 const allows=(pet,key)=>sessions.get(pet)?.flags?.[key] ?? features[key];
-function resolve(profile,clips,classic,idle){
-  const choices=new Set(clips);
-  const actions={...defaults};
-  const fallback=choices.has(idle)?idle:clips[0];
-  for(const [key,[,alias]] of Object.entries(roles)){
-    const original=defaults[key]?.clip || alias;
-    const mapped=profile.mapping?.[key];
-    // 缺少轻互动素材时留空，避免每次碰到鼠标就重启自定义角色的待机动作。
-    const missing=Object.hasOwn(reactionRoles,key)?'':fallback;
-    const clip=choices.has(mapped)?mapped:classic && choices.has(original)?original:missing;
-    actions[key]={...defaults[key],clip};
-  }
-  return actions;
+const match=require('./action-match.cjs');
+function resolve(profile,clips,classic,idle,pools={}){
+  return match(profile,clips,classic,idle,pools,roles,defaults,reactionRoles);
 }
 // A role changes only the plugin's action arguments. Native playback stays untouched.
 function create(pets,config,save,installed){
@@ -45,7 +36,7 @@ function create(pets,config,save,installed){
     const pet=pets.get(id),state=sessions.get(pet);
     if(!state || pet.isDestroyed())return;
     const current=profile(id);
-    state.actions=resolve(current,state.clips,state.classic,state.idle);
+    state.actions=resolve(current,state.clips,state.classic,state.idle,state.pools);
     // An idle fallback can represent several roles. Do not invent an event in that case.
     const events=Object.create(null);
     for(const [k,type] of Object.entries(kinds)){
@@ -59,7 +50,7 @@ function create(pets,config,save,installed){
       reactions[key]={clip:state.actions[key].clip,line:shortLine(current.lines?.[key])};
     }
     pet.webContents.send('inbox:features',state.flags);
-    const options={...state.flags,events,reactions,compatible:!!state.clips.length};
+    const options={...state.flags,workshop:require('./workshop.cjs').triggers(config,id),events,reactions,assetRoot:state.assetRoot,gestures:{lifted:state.actions.lifted,flick:state.actions.flick},compatible:!!state.clips.length};
     void pet.webContents.executeJavaScript('window.fishFeatures='+JSON.stringify(options)+';void 0').catch(()=>{});
   }
   for(const [id,pet] of pets){
@@ -78,10 +69,14 @@ function create(pets,config,save,installed){
           function collect(v){
             if(typeof v==='string' && v && !/[\\/:]/.test(v))names.add(v);
             else if(Array.isArray(v))v.forEach(collect);
-            else if(v && typeof v==='object')for(const [k,x] of Object.entries(v))if(k!=='id')collect(x);
+            else if(v && typeof v==='object')for(const [k,x] of Object.entries(v))
+              if(!['id','params','default','label','title','description','weight','url','path'].includes(k))collect(x);
           }
           collect(s.animations);
-          return {classic:s.assetRoot==='main',idle:s.animations.idle?.[0],clips:[...names]};
+          const a=s.animations;
+          const pool=items=>Array.isArray(items)?items.flat(3).map(x=>typeof x==='string'?x:x?.name).filter(n=>names.has(n)):[];
+          return {assetRoot:s.assetRoot,classic:s.assetRoot==='main',idle:pool(a.idle)[0],clips:[...names],
+            pools:{moves:pool(a.moves?.actions || a.moves),clicks:pool(a.clicks),drag:pool(a.drag),impacts:pool(a.impacts)}};
         }.toString()+')()');
         if(current!==generation || pet.isDestroyed())return;
         if(!info)throw Error('等待桌宠角色加载超时');
@@ -125,10 +120,11 @@ function create(pets,config,save,installed){
       try{save();}catch(error){Object.defineProperty(profiles,id,{value:current});throw error;}
       sync(id);
     }
-    const automatic=resolve({},state.clips,state.classic,state.idle);
-    return {automatic:Object.fromEntries(Object.keys(roles).map(k=>[k,automatic[k].clip])),mapping:profile(id).mapping,lines:profile(id).lines,flags:state.flags,roles,reactionKeys,clips:state.clips,classic:state.classic,
+    const automatic=resolve({},state.clips,state.classic,state.idle,state.pools);
+    return {actualSources:Object.fromEntries(Object.keys(roles).map(k=>[k,state.actions[k].source])),sources:Object.fromEntries(Object.keys(roles).map(k=>[k,automatic[k].source])),
+      automatic:Object.fromEntries(Object.keys(roles).map(k=>[k,automatic[k].clip])),mapping:profile(id).mapping,lines:profile(id).lines,flags:state.flags,roles,reactionKeys,clips:state.clips,classic:state.classic,
       resolved:Object.fromEntries(Object.keys(roles).map(k=>[k,state.actions[k].clip]))};
   }
-  return {update};
+  return {update,sync};
 }
 module.exports={create,actionsFor,resolve,allows,roles};

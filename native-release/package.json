@@ -1,7 +1,7 @@
 {
   "name": "dsh-pet-so1-interactions",
-  "version": "2.2.0-beta.3",
-  "description": "SO1 桌面趣味交互扩展 · 给 dsh-pet 增加鼠标与窗口互动、游戏模式、文件仓库、桌面图标整理、隔空手势和可选 QQ 动画，沿用原桌宠对话设置。",
+  "version": "2.5.0-beta.5",
+  "description": "SO1 桌面趣味交互扩展 · 支持交互工坊、玩法包、动作预检与可选本地 API，给 dsh-pet 增加鼠标与窗口互动、游戏模式、文件仓库、桌面图标整理、隔空手势和可选 QQ 动画，沿用原桌宠对话设置。",
   "author": "守一 · SO1",
   "license": "SEE LICENSE IN LICENSE",
   "homepage": "https://github.com/so1lab/dsh-pet-so1-interactions",
@@ -20,7 +20,7 @@
     "deepseek-harness",
     "so1"
   ],
-  "icon": "so1_dafeiyu_inbox/component/dafeiyu-default.png",
+  "icon": "so1_dafeiyu_inbox/component/so1-logo.png",
   "type": "module",
   "main": "./native/index.mjs",
   "exports": {
@@ -40,6 +40,10 @@
     "docs/memory/*.png",
     "docs/guide.html",
     "docs/LOCAL_API.md",
+    "docs/DEVELOPER_GUIDE.md",
+    "docs/workshop.schema.json",
+    "docs/workshop.png",
+    "docs/headpat.so1.json",
     "fangzhou-qr.jpg",
     "so1_dafeiyu_inbox/component/*",
     "!so1_dafeiyu_inbox/component/runtime.json",

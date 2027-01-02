@@ -1,0 +1,145 @@
+#workshop {--teal:#086864;--tint:#e0f4ee;font-size:13px}
+#workshop button,#workshop input,#workshop select {min-width:0;font-size:13px}
+#workshop button {padding:6px 10px}
+#workshop button:hover:not(:disabled){border-color:#97b5e5}
+.ws-row {display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ws-library {margin:13px 0 6px}
+#wsList,#wsName {flex:1 1 110px;width:0}
+#wsMessage {position:sticky;top:0;z-index:1;background:var(--canvas);min-height:23px;color:var(--teal);overflow-wrap:anywhere}
+#wsMessage.warn {color:#a2402a}
+#wsForm {border:0;padding:0;margin:3px 0 0}
+#wsForm label {display:flex;align-items:center;gap:4px;white-space:nowrap}
+#wsWhen {margin-top:8px}
+#wsForm input[type=number]{width:78px;padding:5px 6px}
+#wsHint {margin:7px 0 10px;font-size:12px;color:var(--muted)}
+.ws-heading {justify-content:space-between;margin:14px 0 7px}
+.ws-heading span {font-size:12px;color:var(--muted)}
+.ws-item {background:white;border:1px solid var(--line);border-radius:11px;overflow:hidden;margin:0 0 7px;scroll-margin:90px}
+.ws-item.open {border-color:#9bbce3;box-shadow:0 3px 8px #1d437009}
+.ws-item.drop {border-top:3px solid var(--teal)}
+.ws-bar {display:flex;align-items:center;gap:3px;padding:6px 8px}
+#workshop .ws-bar button {padding:4px 6px;border:0;line-height:1.5}
+#workshop .ws-title {display:flex;align-items:center;gap:8px;text-align:left;flex:1;overflow:hidden}
+.ws-title b {min-width:26px;color:var(--accent);background:var(--accent-soft);border-radius:7px;text-align:center;padding:3px}
+.ws-title span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ws-grip {cursor:grab;color:#69819b;font-size:19px;user-select:none;padding:0 3px}
+.ws-edit {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px 14px 13px;border-top:1px solid #eff2f7}
+.ws-edit label {font-size:12px;color:var(--muted)}
+.ws-edit input,.ws-edit select {flex:1;width:0;margin-left:4px}
+.ws-edit .wide {grid-column:1/-1}
+.ws-add {gap:6px}
+#workshop .ws-add button {flex:auto;color:var(--accent);padding:5px;border-style:dashed}
+.ws-footer {position:sticky;bottom:0;background:var(--canvas);border-top:1px solid var(--line);padding:10px 0;margin-top:13px}
+#workshop #wsSave {background:var(--accent);color:white;margin-left:auto;padding-inline:18px;border-color:var(--accent)}
+#workshop #wsPlay {background:var(--tint);color:var(--teal);border-color:#c0e4db}
+@media(max-width:480px){.ws-edit {grid-template-columns:1fr}.ws-row{gap:4px}#workshop button{padding:6px}.ws-grip{display:none}}
+
+.ws-tools {margin:7px 0}
+#workshop .ws-tools button {flex:1;color:var(--accent);padding:5px 2px}
+#wsReport {margin:4px 0 10px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--canvas);overflow:auto;max-height:175px;overflow-wrap:anywhere}
+#wsReport strong {display:block;color:var(--teal);margin-bottom:5px}
+#workshop #wsReport button {display:block;text-align:left;width:100%;white-space:normal;overflow-wrap:anywhere;border:none;background:transparent;padding:4px}
+#workshop #wsReport button:hover {background:var(--tint);color:var(--teal)}
+#wsReport .ws-alert {color:#ac4910}
+
+:root {
+  --canvas:#fff;--ink:#212123;--muted:#696b70;--line:#e6e6e8;--accent:#b72b18;--accent-soft:#fff0ed;
+  --hover:#f5f5f5;--radius:8px;color:var(--ink);background:white;
+}
+body.life-panel {max-width:none;padding:0;display:grid;grid-template-columns:176px minmax(0,1fr);height:100vh;overflow:hidden}
+.life-panel aside {background:#f7f7f8;border-right:1px solid var(--line);padding:24px 13px;overflow:auto}
+.life-panel main {padding:25px 28px 0;overflow:auto;scrollbar-width:thin;scrollbar-color:#d4d4d6 transparent}
+.life-panel main>section {max-width:820px;margin:0 auto;padding-bottom:22px}
+.life-panel .fish-brand {gap:11px;margin:0 8px 27px}
+.life-panel .fish-logo {width:44px;height:44px;flex-basis:44px;border:none;padding:0;background:none;clip-path:inset(6% round 23%)}
+.fish-brand b,.fish-brand span {display:block}
+.fish-brand b {font:700 19px/1.25 "Segoe UI",sans-serif;letter-spacing:.04em}
+.fish-brand span {color:var(--muted);font-size:12px}
+#pageTitle {font-size:22px;font-weight:650;margin:0 auto 17px;max-width:820px;letter-spacing:.02em}
+body.life-panel nav {display:flex;flex-direction:column;position:static;gap:6px;padding:0;border:none;background:none}
+body.life-panel nav button {display:flex;align-items:center;padding:10px 14px;gap:12px;background:none;border:none;color:#505157;text-align:left}
+nav svg {fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;width:18px;height:18px}
+body.life-panel nav button:hover {background:#eeeef0}
+body.life-panel nav button[aria-pressed=true] {background:#fff;color:var(--ink);box-shadow:0 1px 5px #18181b0d,0 0 0 1px #00000006}
+nav [aria-pressed=true] svg {color:var(--accent);stroke-width:2}
+@media(min-width:721px){body.life-panel nav button[aria-pressed=true] {color:var(--accent)}}
+.life-panel main {scroll-padding-block:35px 68px}
+.life-panel main section {min-width:0}
+#wsReport button:focus-visible {outline-offset:-2px}
+@media(forced-colors:active){.life-panel input[type=checkbox]{appearance:auto}.life-panel input[type=checkbox]::before{display:none}}
+.life-panel main button {transition:background-color .13s,border-color .13s}
+.life-panel button[aria-pressed=true],.life-panel .primary {border-color:#edd1cc}
+.life-panel input[type=checkbox] {appearance:none;width:30px;height:18px;padding:2px;border:0;border-radius:20px;background:#c7c8cc;margin:0 3px 0 0;cursor:pointer;flex-shrink:0}
+.life-panel input[type=checkbox]::before {content:"";display:block;background:white;border-radius:50%;width:14px;height:14px;box-shadow:0 1px 2px #0002;transition:transform .14s}
+.life-panel input[type=checkbox]:checked {background:var(--accent)}
+.life-panel input[type=checkbox]:checked::before {transform:translateX(12px)}
+.life-panel input[type=checkbox]:disabled {opacity:.55}
+.life-panel .life-options,.life-panel .reaction-editor {border-radius:13px;padding:17px 18px;margin-top:20px;gap:17px 14px}
+.life-options legend,.reaction-editor legend {font-size:15px}
+#games .note,.settings-context,.life-panel small {font-size:12px}
+#games .note {margin-top:17px}
+#workshop {--teal:#52535a;--tint:#f3f3f4}
+#workshop .ws-library {margin:0}
+#workshop #wsList {font-weight:600;background:#f6f6f7;border-color:transparent}
+#workshop .ws-tools {gap:0;margin:8px 0 0}
+#workshop .ws-tools button {flex:none;border:0;font-weight:500;color:#53545a;padding:5px 10px}
+#workshop .ws-tools button:first-child {margin-right:auto;color:var(--accent);background:var(--accent-soft)}
+#workshop button:hover:not(:disabled) {border-color:#c5c6c8}
+#wsMessage {color:var(--muted);font-size:12px;padding:7px 0;min-height:0}
+#wsMessage.warn {color:var(--accent)}
+#wsForm {margin:3px 0 0}
+#wsForm>.ws-row:first-child,#wsWhen {gap:12px}
+#wsName {font-weight:600}
+#wsHint {margin:9px 0}
+.ws-heading {border-top:1px solid var(--line);padding-top:15px;margin:16px 0 10px}
+.ws-heading strong {font-size:15px}
+.ws-item {border-radius:10px;margin-bottom:8px}
+.ws-item.open {border-color:#d6d6d9;box-shadow:0 3px 10px #12121408}
+.ws-bar {padding:7px 9px}
+.ws-grip {color:#a8a8af}
+.ws-title b {font-family:"Segoe UI";font-variant-numeric:tabular-nums;color:#4e4f54;background:#f3f3f4}
+.open .ws-title b {background:var(--accent-soft);color:var(--accent)}
+#workshop .ws-bar button:not(.ws-title) {color:#73747a;min-width:24px;font-size:15px}
+#workshop .ws-bar button:disabled {opacity:.32}
+#workshop .ws-add button {color:#515259;border-style:solid;border-color:transparent;background:#f6f6f7}
+#workshop .ws-add button:hover {background:#efeff0}
+.ws-footer {padding:13px 0;z-index:2;margin-top:20px;box-shadow:0 -8px 10px #ffffffdb}
+#workshop #wsPlay {background:#242426;color:white;border-color:#242426;padding-inline:16px}
+#workshop #wsPlay:hover {background:#39393b}
+#workshop #wsSave:hover {background:#a62312}
+#workshop #wsReport {background:#f8f8f9;border:none;padding:12px 14px}
+#wsReport strong {color:var(--ink)}
+#wsReport .ws-alert {color:#a63714}
+@media(max-width:720px){
+  body.life-panel {display:flex;flex-direction:column}
+  .life-panel aside {padding:11px 15px 10px;flex:none;border-right:none;border-bottom:1px solid var(--line)}
+  .life-panel .fish-brand {margin:0 0 9px;gap:7px}
+  .life-panel .fish-logo {width:30px;height:30px;flex-basis:30px}
+  .fish-brand b,.fish-brand span {display:inline;margin-right:8px;vertical-align:middle}
+  .fish-brand b {font-size:16px}
+  body.life-panel nav {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+  body.life-panel nav button {padding:6px 0;justify-content:center;font-size:13px}
+  body.life-panel nav button[aria-pressed=true] {color:var(--accent)}
+  nav svg {display:none}
+  .life-panel main {padding:14px 15px 0;flex:1}
+  #pageTitle {display:none}
+}
+@media(max-width:500px){
+  body.life-panel nav {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #wsForm>.ws-row:first-child,#wsWhen {gap:6px}
+  .life-panel .life-options {padding:12px}
+  #workshop #wsPlay,#workshop #wsSave {padding-inline:9px}
+  #workshop .ws-bar button:not(.ws-title) {padding-inline:3px;min-width:18px}
+  #workshop .ws-add button {font-size:12px}
+  .ws-bar {padding-inline:4px}
+}
+
+#games .life-options {margin-top:15px;padding-block:13px;row-gap:13px}
+#games .note {margin:12px 0}
+.plan-card {display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);background:#f8f8f9;border-radius:13px;padding:14px 18px}
+.plan-card strong {font-size:15px}
+.plan-card p {margin:3px 0 0;color:var(--muted);font-size:12px}
+#viewPlans {border:0;background:var(--ink);color:white;padding:8px 15px;white-space:nowrap;font-size:13px}
+#viewPlans span {margin-left:6px}
+#viewPlans:hover {background:var(--accent)}
+@media(max-width:480px){.plan-card{padding:12px;gap:6px}#viewPlans{padding:7px 10px}}

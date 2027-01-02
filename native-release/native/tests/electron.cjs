@@ -24,7 +24,7 @@ fs.writeFileSync(path.join(data,'settings.json'),JSON.stringify({
 }));
 const report=process.argv[3];
 const finish=(code,msg)=>{fs.writeFileSync(report,JSON.stringify({code,msg}));app.exit(code)};
-setTimeout(()=>finish(1,'timeout'),40000);
+setTimeout(()=>finish(1,'timeout'),60000);
 app.whenReady().then(async()=>{
   app.on('browser-window-created',(_,win)=>{
     win.webContents.on('console-message',e=>{if(e.level==='error')console.error(e.message.slice(0,250))});
@@ -60,6 +60,19 @@ app.whenReady().then(async()=>{
   };
   require(path.join(entry,'main.cjs'))(new Map([['main',pet]]),host);
   await loaded;
+  // Render the actual installed dsh-pet menu, including hidden submenus.
+  const sharedCore=fs.readFileSync(path.join(helper,'shared-core.js'),'utf8');
+  const injectMenu=require(path.join(entry,'feed-menu.cjs'));
+  const menuRow=await pet.webContents.executeJavaScript(`(()=>{
+    ${sharedCore}
+    const S={mountContextMenu:PetShared.mountContextMenu};
+    (${injectMenu.toString()})([],[],true);
+    const m=S.mountContextMenu({tree:[{label:'对话',action:'chat'}],x:20,y:20,onAction(){}});
+    const row=m.el.querySelectorAll('.dsh-pet-menu-column')[1].firstElementChild;
+    const result=[row.textContent,getComputedStyle(row.firstElementChild).color,row.nextElementSibling.textContent];
+    m.close();return result;
+  })()`);
+  assert.deepEqual(menuRow,['交互设置','rgb(183, 43, 24)','文件仓库双击桌宠']);
   const js=code=>pet.webContents.executeJavaScript(code).catch(e=>{throw Error(code+' '+e.message)});
   await js('window.postMessage({type:"fish-life-settings"},"*")');
   await delay(700);
@@ -130,7 +143,7 @@ app.whenReady().then(async()=>{
   assert.ok(opts,'settings API must return the active role');
   assert.equal(await panel.webContents.executeJavaScript('typeof window.fishSettings.persona'), 'undefined');
   assert.equal(await panel.webContents.executeJavaScript('document.getElementById("persona")===null'), true);
-  assert.match(opts.edition,/DSH 组合包 2\.2/);
+  assert.match(opts.edition,/DSH 组合包 2\.5/);
   await delay(450);
   assert.match(await panel.webContents.executeJavaScript('document.getElementById("scope").textContent'),/DSH 组合包/);
   assert.ok(opts.clips.length>100);assert.equal(opts.lines.headPat,'测试台词');
@@ -278,14 +291,177 @@ app.whenReady().then(async()=>{
   await delay(100);
   assert.equal(await js('sprites[0].fishTaskGuard.tokens.size'),0);
   assert.equal(await js('sprites[0].line'),null);
+  const cap=await request('capabilities');
+  assert.equal(cap.roles.gamePeek,'歪头偷看');
+  assert.ok(cap.effects.includes('sparkle'));
+  const together={parallel:[{action:'gamePeek',durationMs:600},
+    {say:'同拍',durationMs:550,delayMs:80},{effect:'sparkle',delayMs:80,durationMs:500}]};
+  await request('sequence',{sequence:[together,{action:'not-a-role'}]},404);
+  assert.equal((await request('status')).active,null);
+  const scene=await request('sequence',{sequence:[{action:'walk',target:{x:.35,y:.4},durationMs:180},together,
+    {wait:75},{action:'return_home',durationMs:200}]});
+  const simultaneous="sprites[0].line==='同拍' && sprites[0].anim==='歪头偷看' && document.querySelector('[data-so1-effect]')?.children.length===9";
+  for(let i=0;i<90 && !await js(simultaneous);i++)await delay(30);
+  assert.equal(await js(simultaneous),true);
+  assert.equal(await js('sprites[0].fishTaskGuard.tokens.size'),1);
+  for(let i=0;i<100&&(await request('status')).active;i++)await delay(35);
+  const after=(await request('status')).recent[0];
+  assert.equal(after.id,scene.id);
+  assert.equal(after.result,'completed');
+  assert.equal(await js('sprites[0].pos.x'),900);
+  assert.equal(await js('sprites[0].pos.y'),465);
+  const clean="!document.querySelector('[data-so1-effect]') && !sprites[0].so1Api && !sprites[0].line && !sprites[0].fishTaskGuard.tokens.size";
+  assert.ok(await js(clean));
+  await request('sequence',{sequence:[together,{say:'不应该触发'}]});
+  for(let i=0;i<60&&!await js(simultaneous);i++)await delay(30);
+  assert.ok(await js(simultaneous),JSON.stringify([(await request('status')).recent.slice(0,2),await js('(()=>{const s=sprites[0];return [s.gen,s.pending,s.anim,s.line,s.front,s.videoA.currentTime,s.videoB.currentTime,s.videoA.paused,s.videoB.paused,s.videoA.src.slice(-48),s.videoB.src.slice(-48),s.so1Api?.step,s.fishTaskGuard.tokens.size]})()')]));
+  await js("window.dispatchEvent(new Event('pointerdown'))");
+  await delay(120);
+  assert.ok(await js(clean));
+  assert.equal((await request('status')).recent[0].result,'interrupted');
   await settings("fishSettings.api('rotate')");
   assert.ok(readKey()!==key);
   await request('status',null,401);
   assert.equal((await settings("fishSettings.api('disable')")).enabled,false);
+  // Play from settings with HTTP disabled, then stop mid-effect.
+  await settings("document.querySelector('[data-page=scene]').click()");
+  for(let i=0;i<40&&await settings("document.getElementById('scenePlay').disabled");i++)await delay(30);
+  assert.equal(await settings("document.querySelectorAll('#highlight option').length"),24);
+  assert.equal(await settings("document.getElementById('highlight').value"),'celebrate');
+  assert.equal(await settings("document.getElementById('sceneText').value"),'搞定啦！夸我！');
+  assert.ok(await settings("document.getElementById('scene').scrollWidth<=document.getElementById('scene').clientWidth+1"));
+  if(process.env.SO1_TEST_SHOTS){
+    await panel.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
+    await settings("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))");
+    panel.webContents.invalidate();await delay(400);
+    fs.writeFileSync(path.join(process.env.SO1_TEST_SHOTS,'timeline.png'),(await panel.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).toPNG());
+  }
+  await settings("document.getElementById('scenePlay').click()");
+  for(let i=0;i<130&&!await js("!!document.querySelector('[data-so1-effect]')");i++)await delay(30);
+  assert.ok(await js("!!document.querySelector('[data-so1-effect]')"));
+  await settings("document.getElementById('sceneStop').click()");
+  await delay(150);
+  assert.ok(await js(clean));
+  assert.equal((await settings("fishSettings.api('status')")).enabled,false);
+  await settings("document.querySelector('[data-page=workshop]').click()");
+  for(let i=0;i<40&&await settings("document.getElementById('wsSave').disabled");i++)await delay(40);
+  assert.equal(await settings("document.querySelectorAll('.ws-item').length"),3);
+  assert.equal(await settings("document.getElementById('wsEnabled').checked"),false);
+  async function captureWorkshop(file){
+    if(!process.env.SO1_TEST_SHOTS)return;
+    await panel.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
+    await settings("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))");
+    panel.webContents.invalidate();await delay(300);
+    fs.writeFileSync(path.join(process.env.SO1_TEST_SHOTS,file+'.png'),(await panel.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).toPNG());
+  }
+  assert.ok(await settings("document.querySelector('.fish-logo').naturalWidth>0"));
+  await captureWorkshop('editor');
+  await settings("document.getElementById('wsInspect').click()");
+  async function waitTools(){
+    for(let n=0;n<80;n++){
+      await delay(30);
+      if(await settings("!document.getElementById('wsInspect').disabled"))return;
+    }
+    assert.fail('workshop tools timed out');
+  }
+  await waitTools();
+  assert.equal(await settings("document.querySelectorAll('#wsReport button').length"),3);
+  assert.ok(await js(clean));
+  await captureWorkshop('workshop');
+  const size=panel.getSize();
+  panel.setSize(430,590);await delay(130);
+  await captureWorkshop('narrow');
+  assert.ok(await settings("document.documentElement.scrollWidth<=document.documentElement.clientWidth+1"));
+  panel.setSize(...size);
+  await settings("document.querySelector('[data-add=move]').click();document.querySelector('.open [aria-label=上移]').click()");
+  assert.equal(await settings("document.querySelectorAll('.ws-item')[2].textContent.includes('移动到')"),true);
+  await settings("document.querySelector('.open [aria-label=删除步骤]').click();document.getElementById('wsEnabled').click();document.getElementById('wsSave').click()");
+  for(let i=0;i<40&&await settings("document.getElementById('wsSave').disabled");i++)await delay(40);
+  const savedRules=JSON.parse(fs.readFileSync(path.join(data,'settings.json'))).workshop.main;
+  assert.equal(savedRules.length,1);assert.equal(savedRules[0].enabled,true);
+  assert.equal(savedRules[0].sequence.length,3);
+  await panel.webContents.reload();
+  for(let i=0;i<50;i++){await delay(50);if(!panel.webContents.isLoading()&&await settings("!!window.fishSettings"))break;}
+  await settings("document.querySelector('[data-page=workshop]').click()");
+  for(let i=0;i<40&&await settings("document.getElementById('wsSave').disabled");i++)await delay(40);
+  assert.equal(await settings("document.getElementById('wsList').value"),savedRules[0].id);
+  assert.ok(await js('!!window.fishFeatures.workshop.mouseGreeting'));
+  const dispatch="window.postMessage({type:'so1-workshop-trigger',kind:'mouseGreeting'},'*')";
+  await js(dispatch);
+  for(let i=0;i<50&&!await js("!!sprites[0].so1Api");i++)await delay(30);
+  assert.equal(await js("sprites[0].fishTaskGuard.tokens.size"),1);
+  await settings("document.getElementById('wsStop').click()");
+  await delay(150);assert.ok(await js(clean));
+  await js(dispatch);await delay(150);assert.ok(await js(clean));
+  await settings("document.getElementById('wsEnabled').click();document.getElementById('wsSave').click()");
+  await delay(140);
+  assert.ok(await js("!window.fishFeatures.workshop.mouseGreeting"));
+  const dialog=require('electron').dialog,open=dialog.showOpenDialog,saveDialog=dialog.showSaveDialog;
+  const packFile=path.join(tmp,'test.so1.json');
+  try{
+    dialog.showOpenDialog=async()=>({filePaths:[packFile]});
+    dialog.showSaveDialog=async()=>({filePath:packFile});
+    await settings("document.getElementById('wsExport').click()");await waitTools();
+    const portable=JSON.parse(fs.readFileSync(packFile));
+    assert.equal(portable.version,1);
+    assert.ok(!('enabled' in portable.rule)&&!('id' in portable.rule));
+    await settings("document.getElementById('wsImport').click()");await waitTools();
+    assert.equal(await settings("document.getElementById('wsList').value"),'');
+    assert.ok(await settings("!document.getElementById('wsEnabled').checked && !document.getElementById('wsReport').hidden"));
+    assert.equal((await settings("fishSettings.workshop('list')")).rows.length,1);
+    await settings("document.getElementById('wsSave').click()");await waitTools();
+    const after=(await settings("fishSettings.workshop('list')")).rows;
+    assert.equal(after.length,2);assert.notEqual(after[0].id,after[1].id);
+    assert.notEqual(after[0].name,after[1].name);assert.deepEqual(after[0].sequence,after[1].sequence);
+    fs.writeFileSync(packFile,'bad');
+    await settings("document.getElementById('wsImport').click()");await waitTools();
+    assert.equal(await settings("document.getElementById('wsList').value"),after[1].id);
+    assert.ok(await js(clean));
+  }finally{dialog.showOpenDialog=open;dialog.showSaveDialog=saveDialog;}
+  await settings("document.querySelector('[data-page=scene]').click()");
+  await delay(150);
+  await settings("document.getElementById('toWorkshop').click()");
+  await delay(150);
+  assert.equal(await settings("document.getElementById('wsName').value"),'完成邀功');
+  assert.equal((await settings("fishSettings.api('status')")).enabled,false);
+  // Check the scrolling pane as well as the window at both navigation breakpoints.
+  for(const width of [852,420]){
+    panel.setSize(width,720);await delay(140);
+    for(const name of ['games','behavior','motions','memory','api','scene','workshop']){
+      await settings("document.querySelector('[data-page="+name+"]').click()");
+      await delay(75);
+      assert.ok(await settings("['main','aside','#"+name+"'].every(sel=>{const el=document.querySelector(sel);return el.scrollWidth<=el.clientWidth+1})"),name+' overflow '+width);
+      if(name==='games'&&width===852){
+        await captureWorkshop('games');
+        const feeds=()=>BrowserWindow.getAllWindows().filter(w=>w.webContents.getURL().endsWith('feed.html'));
+        await settings("document.getElementById('viewPlans').click()");
+        for(let i=0;i<50&&(!feeds()[0]||feeds()[0].webContents.isLoading());i++)await delay(50);
+        const feed=feeds()[0];assert.ok(feed);
+        await settings("document.getElementById('viewPlans').click()");await delay(100);
+        assert.equal(feeds().length,1);
+        assert.ok(await feed.webContents.executeJavaScript("document.images.length===2 && Array.from(document.images).every(i=>i.naturalWidth>0) && document.querySelector('.action').href.endsWith('promote_code=XBnapu5a')"));
+        for(const w of [540,350]){
+          feed.setSize(w,706);await delay(160);
+          assert.ok(await feed.webContents.executeJavaScript("document.documentElement.scrollWidth<=innerWidth"));
+          if(process.env.SO1_TEST_SHOTS){
+            const capture=()=>feed.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
+            await capture();feed.webContents.invalidate();await delay(300);
+            fs.writeFileSync(path.join(process.env.SO1_TEST_SHOTS,'feed'+w+'.png'),(await capture()).toPNG());
+          }
+        }
+        feed.close();
+      }
+    }
+  }
   cp.spawn=spawn;pet.isVisible=visible;
   assert.ok(BrowserWindow.getAllWindows().every(w=>!w.isVisible()));
   assert.ok(fs.existsSync(path.join(data,'memory.sqlite')));
   assert.ok(fs.existsSync(path.join(tmp,'warehouse','照片图片')));
   assert.ok(fs.existsSync(path.join(tmp,'warehouse','视频')));
-  return {clips:opts.clips.length,roles:Object.keys(opts.roles).length};
+  // This fixture has no upstream random-chain engine. Stop its idle video before testing other pets.
+  await js('sprites[0].videoA.pause();sprites[0].videoB.pause()');
+  assert.ok(await settings("document.getElementById('matchSummary').textContent.includes('134')"));
+  assert.equal(await settings("document.querySelectorAll('.motion-row select').length"),24);
+  await require('./roles.cjs')({entry,helper,root,page,tmp});
+  return {clips:opts.clips.length,roles:Object.keys(opts.roles).length,roleFixtures:2};
 }).then(stats=>finish(0,stats),e=>finish(1,e.stack));

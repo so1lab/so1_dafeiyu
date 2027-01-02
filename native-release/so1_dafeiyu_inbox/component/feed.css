@@ -1,68 +1,30 @@
-body { padding: 20px; background: #f1f5fb; }
-main { display: grid; gap: 13px; max-width: 540px; margin: auto; }
-p, h2 { margin: 0; }
-.fish-brand { padding: 0 2px 3px; }
-.fish-logo { width: 36px; height: 36px; flex-basis: 36px; background: #fff; }
-.offer {
-  padding: 15px 19px;
-  color: #f4f8ff;
-  background: radial-gradient(ellipse at 95% 6%, #28558e, transparent 63%), #122a47;
-  border: 1px solid #254971;
-  border-radius: 16px;
-}
-.offer h2 { font-size: 20px; line-height: 1.2; }
-.models { margin-top: 5px; color: #c3d6ef; font-size: 13px; }
-.saving {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  column-gap: 15px;
-  margin: 6px 0;
-}
-.saving span { color: #dceaff; font-size: 13px; }
-.saving strong { font: 650 clamp(30px, 8vw, 41px)/1.1 "Segoe UI", sans-serif; letter-spacing: -.04em; }
-.trial { color: #c3d6ef; font-size: 12px; }
-.facts, .contact { background: var(--surface); border: 1px solid #d9e3ef; border-radius: 13px; }
-.facts { padding: 11px 15px; }
-.facts h2 { color: #173b66; font-size: 15px; }
-.discount { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 3px 8px; padding-top: 8px; color: var(--muted); font-size: 12px; }
-.discount h3 { margin: 0; color: var(--ink); font-size: 14px; }
-.video { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-.range { white-space: nowrap; }
-.range b { color: #2457a5; font: 700 27px/1.1 "Segoe UI", sans-serif; letter-spacing: -.035em; vertical-align: middle; }
-.video b { font-size: 40px; color: #115bcc; }
-.contact { display: flex; align-items: center; gap: 16px; padding: 13px 17px; }
-.qr {
-  position: relative;
-  flex: 0 0 auto;
-  width: clamp(104px, 26vw, 135px);
-  aspect-ratio: 1;
-  margin: 0;
-  overflow: hidden;
-  border: 1px solid #e0e9f4;
-  border-radius: 9px;
-  background: #fff;
-}
-/* Frame the original QR quiet zone without shrinking the code with its poster. */
-.qr img { position: absolute; width: 136.36%; height: auto; inset: -62.55% auto auto -18.18%; }
-.contact-text { min-width: 0; }
-.contact-text h2 { font-size: 16px; }
-.contact-text p { margin: 5px 0 12px; color: var(--muted); font-size: 12px; }
-code { color: #1b4679; font: 600 13px Consolas, monospace; white-space: nowrap; }
-.action {
-  display: inline-block;
-  padding: 7px 12px;
-  border-radius: 8px;
-  background: #dcf0ff;
-  color: #123962;
-  font-weight: 650;
-  text-decoration: none;
-}
-.action:hover { background: #cce7ff; }
-@media (max-width: 405px) {
-  body { padding: 14px; }
-  .offer { padding: 16px; }
-  .saving { column-gap: 10px; }
-  .facts { padding-inline: 12px; }
-  .contact { gap: 12px; padding-inline: 12px; }
-}
+:root {--ink:#212123;--muted:#696b70;--line:#e6e6e8;--accent:#b72b18;background:white;color:var(--ink)}
+body {padding:20px 24px 24px}
+main {display:grid;gap:16px;max-width:540px;margin:auto}
+h2,h3,p,figure {margin:0}
+.fish-logo {border:0;padding:0;background:none;clip-path:inset(6% round 23%)}
+.fish-brand h1 {font-size:20px}
+.by {margin-left:auto;color:#68696e;font:700 15px "Segoe UI",sans-serif;letter-spacing:.06em}
+.offer,.contact {background:#f7f7f8;border-radius:15px;padding:17px 20px}
+.offer h2 {font-size:17px}
+.models,.trial,.contact p,.facts p,small {font-size:12px;color:var(--muted)}
+.models {margin-top:4px}
+.saving {display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin:9px 0 5px}
+.saving strong {font:700 37px/1.3 "Segoe UI","Microsoft YaHei UI",sans-serif;color:var(--accent)}
+.facts {padding:2px 5px}
+.facts h2 {font-size:16px}
+.discount {display:flex;align-items:center;justify-content:space-between;gap:3px 10px;flex-wrap:wrap;padding:12px 0}
+.video {border-bottom:1px solid var(--line)}
+.discount h3 {font-size:14px;margin-bottom:2px}
+.range {font-size:12px;white-space:nowrap;color:var(--muted)}
+.range b {font:700 25px/1.2 "Segoe UI",sans-serif;vertical-align:middle;color:var(--ink)}
+.video b {font-size:34px;color:var(--accent)}
+.contact {display:flex;align-items:center;gap:24px}
+.qr {position:relative;flex:none;width:clamp(106px,26vw,138px);aspect-ratio:1;overflow:hidden;border-radius:9px;background:white}
+.qr img {position:absolute;width:136.36%;height:auto;inset:-62.55% auto auto -18.18%}
+.contact h2 {font-size:17px}
+.contact p {margin:5px 0 15px}
+code {font:600 13px Consolas,monospace;color:var(--ink)}
+.action {display:inline-block;padding:8px 15px;border-radius:8px;color:white;background:var(--accent);text-decoration:none;font-weight:600;font-size:13px}
+.action:hover {background:#9e2415}
+@media(max-width:440px){body{padding:14px}.offer,.contact{padding:13px}.contact{gap:14px}.saving{gap:8px}.saving strong{font-size:31px}.contact p{overflow-wrap:anywhere}}

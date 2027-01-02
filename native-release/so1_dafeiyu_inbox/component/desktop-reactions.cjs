@@ -42,9 +42,22 @@ module.exports = function desktopReactions(s, life, play) {
     if(life.owns) return ['quiet','rest','observe'].includes(life.activity);
     return !!s.animations?.idle?.includes(s.anim) && life.run?.phase!=='手动预览';
   }
+  let idleFired=false;
+  function custom(kind,now){
+    const rule=features().workshop?.[kind];
+    if(!rule)return false;
+    const hour=new Date(now).getHours(),day=hour>=7 && hour<22;
+    if((rule.period==='night' && day)||(rule.period==='day' && !day))return false;
+    // Custom cooldowns belong to the saved rule in the main process.
+    release();
+    window.postMessage({type:'so1-workshop-trigger',kind},'*');
+    return true;
+  }
   function trigger(kind) {
     const flags=features(), spec=flags.reactions?.[kind], scene=scenes[kind], now=Date.now();
-    if (!flags[kind] || !spec || !scene || now<(next[kind]||0) || !available(kind)) return false;
+    if (!flags[kind] || !scene || !available(kind)) return false;
+    if(custom(kind,now))return true;
+    if(!spec || now<(next[kind]||0))return false;
     const line=flags.reactionSpeech && (spec.line || flags.reactions.classic);
     if (!spec.clip && !line) return false;
     release();
@@ -119,6 +132,11 @@ module.exports = function desktopReactions(s, life, play) {
     get speaking(){return ownBubble();},
     peek:()=>trigger('windowPeek'), speak, release, reset,
     update(){
+      const idle=features().workshop?.idle,env=life.env;
+      if(!idle || env.idle<idle.idleSeconds)idleFired=false;
+      else if(!idleFired && env.idle>=idle.idleSeconds && env.enabled && available('idle')){
+        idleFired=custom('idle',Date.now());
+      }
       if(!active)return;
       if(!features()[active.kind] || life.env.quietMode || life.env.suspended || life.env.fullscreen ||
          !life.env.visible || s.sleeping || s.frozen || Date.now()-active.at>30000)release();

@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-VERSION = "2.2.0-beta.2"
+VERSION = "2.5.0-beta.5"
 TESTED_HOST = "0.4.15"
 SOURCE = Path(__file__).resolve().parent / "component"
 # 保留旧版运行目录及注入标记，让已有安装继续原位升级和卸载。
@@ -34,7 +34,7 @@ def atomic_write(path, data):
 def component_files():
     """两种安装方式共用同一份组件清单，不读取用户版本目录。"""
     files = {p.name: p.read_bytes() for p in SOURCE.iterdir() if p.is_file() and p.name != "runtime.json"}
-    required = ("main.cjs", "interactions.cjs", "actions.json", "game-mode.cjs",
+    required = ("main.cjs", "interactions.cjs", "action-match.cjs", "timeline.cjs", "timeline-player.cjs", "scene-ui.js", "workshop-ui.js", "workshop.css", "so1-logo.png", "feed.html", "feed.css", "fangzhou-qr.jpg", "workshop.cjs", "workshop-pack.cjs", "actions.json", "game-mode.cjs",
                 "game-core.cjs", "game-dock.html", "game-preload.js", "warehouse.py", "worker.py",
                 "pet-hook.js", "feed-pose.cjs", "archive.cjs", "desktop-tidy.cjs", "library.cjs",
                 "desktop-reactions.cjs", "window-encounter.cjs", "life-environment.ps1")

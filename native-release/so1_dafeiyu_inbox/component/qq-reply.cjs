@@ -114,7 +114,8 @@ module.exports=function qqReplyPlayer(acquire){
           finally{checkingMarker=false;}
         },50);
       }
-      const args=[require('./interactions.cjs').actionsFor(pet).qqReply.clip,action.timeoutMs,item.startBy || 0,item.ack?action.sendAtSeconds:0,item.id];
+      const reply=require('./interactions.cjs').actionsFor(pet).qqReply;
+      const args=[reply.clip,action.timeoutMs,item.startBy || 0,item.ack?(reply.portable ? 0.1 : action.sendAtSeconds):0,item.id];
       result=await web.executeJavaScript('('+playReply.toString()+')('+readyForReply.toString()+','+
         args.map(value=>JSON.stringify(value)).join(',')+')');
     }catch{

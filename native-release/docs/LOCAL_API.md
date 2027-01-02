@@ -1,12 +1,12 @@
 # SO1 本地交互 API
 
-适用于 Windows 版 SO1 2.2.0-beta.3。外部应用可以让主桌宠播放一个已经安装的 WebM 动作、移动到指定位置或显示文字气泡。调用不消耗模型额度，无需打开记忆增强。
+适用于 Windows 版 SO1 2.5.0-beta.5。外部应用可以让主桌宠播放一个已经安装的 WebM 动作、移动到指定位置或显示文字气泡。调用不消耗模型额度，无需打开记忆增强。
 
 ## 开启与授权
 
 1. 先启用 dsh-pet 0.4.15 和 SO1，重启 DSH。右键桌宠 → 趣味交互 → 交互设置 → 本地接口。
 2. 勾选「启用本地 API」，看到正在监听后，点击「复制访问令牌」。关闭设置窗口不影响运行。开启选择会保留，下次启动桌宠时自动监听。
-3. 仅允许本机应用访问 `http://127.0.0.1:18990`。每次请求都带 `Authorization: Bearer <令牌>`。请勿使用 localhost、网页脚本、代理或端口转发。POST 请求使用 UTF-8、`Content-Type: application/json`，正文不超过 4096 字节。
+3. 仅允许本机应用访问 `http://127.0.0.1:18990`。每次请求都带 `Authorization: Bearer <令牌>`。请勿使用 localhost、网页脚本、代理或端口转发。POST 请求使用 UTF-8、`Content-Type: application/json`，执行请求正文不超过 4096 字节，预检请求最多 65536 字节。
 4. 令牌用 Electron safeStorage 加密保存。请勿将它写入源码、URL、日志或发给别人。用完清理剪贴板。怀疑泄露时点击「重置令牌」，旧令牌立即失效。关闭接口会清空队列并停止监听，重新开启后原令牌仍可用，除非已重置。
 
 ## 第一次调用 · PowerShell
@@ -92,6 +92,53 @@ for _ in range(260):
 else:
     call("stop", {"id": job["id"]})
 ```
+
+## 动作兼容性预检
+
+`POST /preflight` 只解析主角色动作清单与步骤，不播放、不入队。沿用本地授权，输入仅含 `sequence`，例如：
+
+```json
+{"sequence":[{"action":"celebrate"},{"wait":300},{"action":"return_home"}]}
+```
+
+HTTP 200 返回逐步报告。`items` 中的 `index` 从 1 开始，`clip` 表示实际素材，`source` 标记来源，`similar` 和 `idle` 分别代表相似动作和待机替代。`error` 表示步骤错误，例如 `track_conflict`。`compatible` 只表示没有步骤错误，仍需检查 `warnings`、`apiFits` 和 `workshopFits`。`bytes` 是紧凑格式的 UTF-8 正文字节数，不含额外优先级字段；`budget` 为显式毫秒预算，`unbounded` 表示存在按素材实际长度播放的动作。预检不能保证视频解码成功、桌宠处于空闲状态或最终播放时长。
+
+## 组合演出
+
+交互工坊中的「复制 JSON」可直接生成请求体。只复制演出步骤，不会导入触发条件或启用自动播放。工坊本身不需要开启接口。
+
+在交互设置的「组合演出」页可以先预览，再复制 JSON。外部客户端用相同的令牌请求 `GET /capabilities` 读取 `roles`（当前角色的动作名映射）、`effects` 和 `maxSteps`。用 `POST /sequence` 发送演出。下例先走到虚拟桌面中央，播放邀功动作，出画 250 毫秒后同时说话和亮起星光，最后回到出发点。
+
+```json
+{
+  "priority": 2,
+  "sequence": [
+    {"action":"walk","target":"screen_center","durationMs":1400},
+    {"parallel":[
+      {"action":"celebrate","durationMs":3000},
+      {"say":"搞定啦！夸我！","delayMs":250,"durationMs":2000},
+      {"effect":"sparkle","delayMs":250,"durationMs":900}
+    ]},
+    {"wait":300},
+    {"action":"return_home","durationMs":1400}
+  ]
+}
+```
+
+在上方 PowerShell 示例已设置 `$base` 和 `$headers` 后，用下面的命令发送从组合演出页复制的 JSON。此时剪贴板中应为演出配置。
+
+```powershell
+$scene = (Get-Clipboard -Raw) | ConvertFrom-Json
+$payload = $scene | ConvertTo-Json -Depth 8 -Compress
+Invoke-RestMethod "$base/sequence" -Method Post -Headers $headers -ContentType 'application/json' -Body ([Text.Encoding]::UTF8.GetBytes($payload))
+```
+
+- 每次 1 至 20 步，整段共用一个任务 ID、优先级和 60 秒超时。按 `/status` 查看结果，用 `/stop` 取消。中断后不再执行后续步骤，包括返回原位。
+- `parallel` 可同时包含一个身体动作、一个气泡和一个特效，不支持嵌套。身体动作和移动共用同一轨道。冲突返回 HTTP 400 和 `track_conflict`。所有步骤在排队前统一检查。
+- `action` 使用 `roles` 中的键，也可用 `{"animation":"歪头偷看.webm"}` 精确点播当前角色素材。可用别名包括 proud、happy、receive、deliver、peek、inspect、discover、annoyed、phone、lift。已知动作留空时使用角色待机。未指定时长则播到结束，指定 `durationMs` 则限制最长播放时间（100 至 10000 毫秒）。
+- `walk` 可指定 `target` 为 `"screen_center"` 或 `{"x":0.7,"y":0.6}`。`return_home` 返回本段开始时的位置，移动默认 1000 毫秒。位置锁定时包含位移的演出会返回 busy。
+- `wait` 为 1 至 10000 毫秒。`say` 使用单行文字，默认 2200 毫秒，范围 500 至 10000。`effect` 可选 sparkle、pulse、heart，默认 820 毫秒，范围 200 至 3000。气泡与特效可用 `delayMs` 延后 0 至 5000 毫秒，所有同拍内容结束后才进入下一步。
+- 本地 API 只控制主角色。组合指令不调用文件整理、回收站、外部命令或真实 QQ 消息发送。
 
 ## 故障排查
 

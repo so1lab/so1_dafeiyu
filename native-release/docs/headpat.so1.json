@@ -1,0 +1,47 @@
+{
+  "format": "so1-workshop",
+  "version": 1,
+  "rule": {
+    "name": "摸头后偷偷开心",
+    "event": "headPat",
+    "period": "any",
+    "cooldown": 45,
+    "idleSeconds": 120,
+    "sequence": [
+      {
+        "parallel": [
+          {
+            "action": "headPat",
+            "durationMs": 1900
+          },
+          {
+            "say": "干嘛呀……就许摸一下。",
+            "durationMs": 1500,
+            "delayMs": 180
+          },
+          {
+            "effect": "heart",
+            "delayMs": 180,
+            "durationMs": 950
+          }
+        ]
+      },
+      {
+        "wait": 300
+      },
+      {
+        "parallel": [
+          {
+            "action": "celebrate",
+            "durationMs": 2100
+          },
+          {
+            "say": "好吧，再来一下也行。",
+            "durationMs": 1650,
+            "delayMs": 200
+          }
+        ]
+      }
+    ]
+  }
+}

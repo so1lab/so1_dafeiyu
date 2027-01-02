@@ -58,6 +58,7 @@
   dialogueAI.onchange=()=>render({dialogueAI:dialogueAI.checked});
 
   const $=id=>document.getElementById(id);
+  $('viewPlans').onclick=()=>window.fishSettings.recommendation();
   let page='games';
   const flags=[...document.querySelectorAll('[data-feature]')];
   const api=async patch=>{
@@ -96,6 +97,16 @@
       const lineDefault=data.classic?'留空使用内置短句':'留空保持安静';
       $('lineHint').textContent='每句最多 40 字，只在本机使用。'+lineDefault+'。'+
         (data.classic?'':'可单独写台词，也可以搭配自己的动作。');
+      const badges={exact:'原配',name:'名称匹配',native:'角色待机',pool:'原生动作池',similar:'相近动作',idle:'待机替代',missing:'无动作'};
+      const summarize=()=>{
+        const counts={};
+        for(const [key,el] of Object.entries(mapping)){
+          const type=el.value?'手动':badges[data.sources[key]] || '自动';
+          counts[type]=(counts[type]||0)+1;
+        }
+        $('matchSummary').textContent='当前角色 · '+data.clips.length+' 段素材　'+
+          Object.entries(counts).map(([k,v])=>k+' '+v).join(' · ');
+      };
       for(const [key,[name]] of Object.entries(data.roles)){
         const reaction=data.reactionKeys.includes(key);
         const row=document.createElement('div'),label=document.createElement('label');
@@ -105,7 +116,7 @@
         label.htmlFor=select.id;
         label.textContent=name;
         const automatic=data.automatic[key];
-        select.add(new Option(automatic?'自动 · '+automatic:'未选动作',''));
+        select.add(new Option(automatic?'自动 · '+badges[data.sources[key]]+' · '+automatic:'自动 · 无可用动作',''));
         for(const clip of data.clips)select.add(new Option(clip,clip));
         select.value=data.clips.includes(data.mapping?.[key])?data.mapping[key]:'';
         mapping[key]=select;
@@ -114,11 +125,11 @@
           play.disabled=!select.value && !automatic;
         }
         refreshChoice();
-        select.onchange=()=>{refreshChoice();changed();};
+        select.onchange=()=>{refreshChoice();summarize();changed();};
         play.textContent='预览';
         play.setAttribute('aria-label','预览'+name);
         play.onclick=async()=>{
-          try{await api({preview:select.value || automatic});mapStatus.textContent='正在预览 · '+name;}
+          try{if(!await api({preview:select.value || automatic}))throw Error();mapStatus.textContent='正在预览 · '+name;}
           catch{mapStatus.textContent='当前动作不可用或桌宠正在忙。';}
         };
         row.append(label,select,play);
@@ -148,6 +159,7 @@
         }
         $(reaction?'reactionMapping':'mapping').append(row);
       }
+      summarize();
       $('saveMap').disabled=$('resetMap').disabled=false;
       $('saveMap').onclick=async()=>{
         const controls=[...Object.values(mapping),...Object.values(lines),$('saveMap'),$('resetMap')];
@@ -170,6 +182,8 @@
   const tabs=[...document.querySelectorAll('[data-page]')];
   for(const tab of tabs)tab.onclick=()=>{
     page=tab.dataset.page;
+    $('pageTitle').textContent=tab.textContent.trim();
+    document.querySelector('main').scrollTop=0;
     window.scrollTo(0,0);
     for(const item of tabs){
       item.setAttribute('aria-pressed',String(item===tab));

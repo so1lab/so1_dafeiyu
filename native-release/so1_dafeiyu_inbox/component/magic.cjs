@@ -27,9 +27,9 @@ function magicPhase(action, phase) {
       if (video.error || performance.now() > deadline) return reject(Error('施法素材播放超时'));
       if (video.classList.contains('is-front') && video.readyState >= 2) {
         // 本素材原始方向朝右，上游 facing=right 默认镜像，需单独校正。
-        video.style.transform = s.facing === 'right' ? '' : 'scaleX(-1)';
-        if (phase === 'cue' && video.currentTime * 1000 >= action.releaseMs) return resolve();
-        if (phase === 'end' && video.ended) {
+        if(!action.portable)video.style.transform = s.facing === 'right' ? '' : 'scaleX(-1)';
+        if (phase === 'cue' && (action.portable?(video.ended || video.currentTime>=Math.min(.42,video.duration*.4||.42)):video.currentTime*1000>=action.releaseMs)) return resolve();
+        if (phase === 'end' && (video.ended || (action.portable && video.currentTime>=.85))) {
           delete s.inboxMagic;
           return resolve();
         }

@@ -4,21 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'">
-  <title>大肥鱼 · 交互设置</title>
+  <title>SO1 · 交互设置</title>
   <link rel="stylesheet" href="shell-ui.css">
   <link rel="stylesheet" href="life-ui.css">
+  <link rel="stylesheet" href="workshop.css">
   <script defer src="life-ui.js"></script>
 </head>
 <body class="life-panel">
-  <header class="fish-brand"><img class="fish-logo" src="dafeiyu-default.png" alt=""><h1>交互设置</h1></header>
+  <aside>
+  <header class="fish-brand"><img class="fish-logo" src="so1-logo.png" alt=""><div><b>SO1</b><span>交互设置</span></div></header>
   <nav aria-label="设置类别">
-    <button type="button" data-page="games" aria-pressed="true">玩法管理</button>
-    <button type="button" data-page="behavior" aria-pressed="false">自主互动</button>
-    <button type="button" data-page="motions" aria-pressed="false">动作搭配</button>
-    <button type="button" data-page="memory" aria-pressed="false">记忆增强</button>
-    <button type="button" data-page="api" aria-pressed="false">本地接口</button>
+    <button type="button" data-page="games" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>玩法管理</button>
+    <button type="button" data-page="behavior" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>自主互动</button>
+    <button type="button" data-page="motions" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3v4m0 5v9m12-18v9m0 5v4M3 7h6v5H3zM15 12h6v5h-6z"/></svg>动作搭配</button>
+    <button type="button" data-page="workshop" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v6H4zM4 14h10v6H4zM19 14v6m-3-3h6"/></svg>交互工坊</button>
+    <button type="button" data-page="scene" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h16v18H4zM10 8l6 4-6 4z"/></svg>组合演出</button>
+    <button type="button" data-page="memory" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 4v16m4-11h4m-4 4h3"/></svg>记忆增强</button>
+    <button type="button" data-page="api" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></svg>本地接口</button>
   </nav>
+  </aside>
   <main>
+    <h1 id="pageTitle">玩法管理</h1>
     <section id="games">
       <div class="settings-context">
         <p id="scope">正在读取当前角色…</p>
@@ -43,6 +49,13 @@
         <small>坏心眼整理会将散落文件移入回收站。另开聊天触发后，特定调侃也会启动整理。</small>
       </fieldset>
       <p class="note">对话、人设和记忆沿用原桌宠设置。</p>
+      <div class="plan-card">
+        <div><strong>算力推荐</strong>
+          <p>智算方舟 · 支持 DeepSeek、GLM 等模型</p>
+          <p>国企运营，价格便宜，大肥鱼用着不烧心。</p>
+        </div>
+        <button type="button" id="viewPlans">查看套餐 <span aria-hidden="true">›</span></button>
+      </div>
     </section>
     <section id="motions" hidden>
       <fieldset class="reaction-editor">
@@ -50,7 +63,8 @@
         <small id="lineHint">每句最多 40 字，只在本机使用。</small>
         <div id="reactionMapping"></div>
       </fieldset>
-      <p class="note">其他玩法沿用原有节奏，建议先预览再保存。</p>
+      <p id="matchSummary" class="note" aria-live="polite"></p>
+      <p class="note">优先使用手动搭配。自动模式优先匹配角色自己的动作，缺少素材时使用相近动作或待机。鼠标和窗口互动缺少动作时仍可单独设置台词。</p>
       <div id="mapping"></div>
       <div class="life-actions">
         <button id="saveMap" class="primary" disabled>保存搭配</button>
@@ -104,6 +118,74 @@
       <small>恢复前自动备份当前数据。导出包含本地记忆和已导入的知识库，不含原版聊天、仓库原件或人设。请妥善保管。</small>
     </fieldset>
   </section>
+  <section id="workshop" hidden>
+    <div class="ws-row ws-library">
+      <select id="wsList" aria-label="本角色的玩法"></select>
+      <button id="wsNew">＋ 新建</button><button id="wsClone">创建副本</button><button id="wsRemove">删除</button>
+    </div>
+    <div class="ws-row ws-tools">
+      <button id="wsInspect">动作预检</button>
+      <button id="wsImport">导入玩法包</button>
+      <button id="wsExport" title="包含台词，请在分享前检查">导出玩法包</button>
+    </div>
+    <div id="wsMessage" role="status"></div>
+    <div id="wsReport" hidden aria-live="polite"></div>
+    <fieldset id="wsForm" disabled>
+      <div class="ws-row">
+        <input id="wsName" maxlength="40" placeholder="玩法名称" aria-label="玩法名称">
+        <select id="wsEvent" aria-label="触发事件">
+          <option value="manual">只手动播放</option><option value="mouseGreeting">鼠标停留</option>
+          <option value="headPat">摸摸头</option><option value="windowPeek">窗口靠近</option>
+          <option value="idle">电脑空闲</option>
+        </select>
+        <label><input id="wsEnabled" type="checkbox">自动触发</label>
+      </div>
+      <div id="wsWhen" class="ws-row">
+        <select id="wsPeriod" aria-label="生效时段"><option value="any">全天</option><option value="day">白天 07–22 时</option><option value="night">夜间 22–07 时</option></select>
+        <label>冷却 <input type="number" id="wsCooldown" min="5" max="3600"> 秒</label>
+        <label id="wsIdleLabel">空闲 <input type="number" id="wsIdle" min="30" max="3600"> 秒</label>
+      </div>
+      <p id="wsHint" class="note"></p>
+      <div class="ws-row ws-heading"><strong id="wsCount">演出步骤</strong><span>拖动排序 · 点击编辑</span></div>
+      <div id="wsSteps"></div>
+      <div class="ws-row ws-add">
+        <button data-add="act">＋ 动作</button><button data-add="speak">＋ 气泡</button>
+        <button data-add="fx">＋ 特效</button><button data-add="move">＋ 移动</button>
+        <button data-add="wait">＋ 等待</button>
+      </div>
+    </fieldset>
+    <div class="ws-row ws-footer">
+      <button id="wsPlay">▶  预览</button><button id="wsStop">停止</button>
+      <button id="wsCopy">复制 JSON</button><button id="wsSave">保存玩法</button>
+    </div>
+  </section>
+  <section id="scene" hidden>
+    <div id="scenePresets" aria-label="演出模板">
+      <button type="button" aria-pressed="true">完成邀功</button>
+      <button type="button" aria-pressed="false">偷偷观察</button>
+      <button type="button" aria-pressed="false">魔法问候</button>
+    </div>
+    <fieldset id="sceneControls">
+      <legend>表演顺序</legend>
+      <label><span>01</span> 出场动作<select id="entrance"></select></label>
+      <label><span>02</span> 主动作<select id="highlight"></select></label>
+      <label>同步气泡<input id="sceneText" maxlength="80" placeholder="留空不说话"></label>
+      <label>同步特效<select id="sceneEffect">
+        <option value="sparkle">星光</option><option value="pulse">光环</option>
+        <option value="heart">爱心</option><option value="">不使用</option>
+      </select></label>
+      <label>气泡与特效延迟 <input id="sceneDelay" type="range" min="0" max="1500" step="50" value="250"><output id="sceneMs">250 毫秒</output></label>
+      <label><span>03</span> 收尾<select id="sceneTrip"><option value="still">原地表演</option><option value="trip">先走到中央，结束后返回</option></select></label>
+    </fieldset>
+    <div class="life-actions">
+      <button id="scenePlay" class="primary" disabled>播放演出</button>
+      <button id="sceneStop" disabled>停止</button>
+      <button id="toWorkshop" disabled>转入工坊</button>
+      <button id="sceneCopy" disabled>复制 JSON</button>
+      <span role="status" id="sceneStatus"></span>
+    </div>
+    <p class="note">延迟从主动作出画时开始。拖动桌宠即可中断。预览只使用当前角色，关闭窗口后不会保留草稿，无需开启本地接口。</p>
+  </section>
   <section id="api" hidden>
     <fieldset class="life-options">
       <legend>本机控制 · 主角色</legend>
@@ -117,6 +199,8 @@
     </fieldset>
   </section>
   </main>
+  <script defer src="workshop-ui.js"></script>
+  <script defer src="scene-ui.js"></script>
   <script defer src="api-ui.js"></script>
   <script defer src="memory-settings.js"></script>
 </body>

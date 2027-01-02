@@ -4,11 +4,12 @@ module.exports=function installFeedMenu(installed=[],extension=[],desktopTidy=fa
   if(!shared || typeof shared.mountContextMenu!=='function' || shared.fishFeedMenuInstalled)return;
   const mount=shared.mountContextMenu;
   const feed={label:'投喂大肥鱼',action:'fish-feed-recommendation'};
+  const settings={label:'交互设置',action:'fish-life-settings'};
+  const warehouse={label:'文件仓库',hint:'双击桌宠',action:'fish-open-warehouse'};
   const tools={label:'趣味交互',children:[
-    {label:'文件仓库',hint:'双击桌宠',action:'fish-open-warehouse'},
+    settings,warehouse,
     {label:'游戏模式',hint:'藏到屏幕边',action:'fish-game-mode'},
-    {label:'隔空互动',hint:'抓取 · 弹飞',action:'fish-hands'},
-    {label:'交互设置',action:'fish-life-settings'}
+    {label:'隔空互动',hint:'抓取 · 弹飞',action:'fish-hands'}
   ]};
   const graph={label:'记忆星图',action:'fish-memory-cabin'};
   const tidy={label:'规整桌面图标',action:'fish-tidy-preview'};
@@ -50,7 +51,7 @@ module.exports=function installFeedMenu(installed=[],extension=[],desktopTidy=fa
     const chat=tree.findIndex(item=>item.action==='chat');
     tree.splice(chat<0?tree.indexOf(feed)+1:chat+1,0,tools);
     const flags=window.fishFeatures || {};
-    tools.children[0].hint=flags.doubleClick===false?'':'双击桌宠';
+    warehouse.hint=flags.doubleClick===false?'':'双击桌宠';
     if(desktopTidy && typeof sprites!=='undefined' && (sprites[0]?.assetRoot==='main' || flags.compatible)){
       const state=window.fishTidyState;
       const desktopActions=state?.active?[stop]:[
@@ -63,7 +64,7 @@ module.exports=function installFeedMenu(installed=[],extension=[],desktopTidy=fa
       if(i>=0)tree[i]={...tree[i],children:[...tree[i].children,graph]};
     }
     addPreviews(tree);
-    return mount.call(this,{...options,tree,onAction(leaf){
+    const menu=mount.call(this,{...options,tree,onAction(leaf){
       if(leaf?.fishPreview){
         const sprite=typeof sprites!=='undefined'?sprites[0]:null;
         if(!sprite || sprite.fishTaskGuard?.tokens.size){sprite?.closeMenu();return;}
@@ -76,6 +77,16 @@ module.exports=function installFeedMenu(installed=[],extension=[],desktopTidy=fa
       if(typeof sprites!=='undefined')sprites[0]?.closeMenu();
       window.postMessage({type:leaf.action},'*');
     }});
+    // dsh-pet builds every submenu when mounting. Style only our own first row.
+    for(const column of menu?.el?.querySelectorAll('.dsh-pet-menu-column')||[]){
+      const label=column.children[0]?.querySelector('.dsh-pet-menu-label');
+      if(label?.textContent!==settings.label ||
+         column.children[1]?.querySelector('.dsh-pet-menu-label')?.textContent!==warehouse.label)continue;
+      label.style.color='#b72b18';
+      label.style.fontWeight='600';
+      break;
+    }
+    return menu;
   };
   shared.fishFeedMenuInstalled=true;
 };

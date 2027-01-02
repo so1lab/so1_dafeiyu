@@ -6,7 +6,7 @@ const {layout,rhythm,dragTarget,peekVariant}=require('./game-core.cjs');
 const {actionsFor}=require('./interactions.cjs');
 const {geometry,evaluate,travel,strideFor}=require('./archive.cjs').motion;
 
-function prepare(id,idle){
+function prepare(id,idle,peek,mappedLift){
   const s=sprites[0];
   if(s.positionPickPending || s.dragState.active || s.frozen || s.sleeping || s.playback || s.pet.fixedEnabled ||
      s.fishTaskGuard?.tokens.size || !idle)return null;
@@ -15,9 +15,9 @@ function prepare(id,idle){
   const centerX=hit?hit.x+hit.w/2-s.size/2:0;
   const centerY=hit?hit.y+hit.h/2-s.bottomPad-s.height/2:0;
   const clips=(s.animations?.drag || []).filter(name=>typeof name==='string' && name && !/[\\/:]/.test(name));
-  const lift=clips.length?clips[Math.floor(Math.random()*clips.length)]:
-    (s.assetRoot==='main'?'被鼠标拖拽悬空反馈':null);
-  return {lift,liftUrl:lift?s.assetBase+encodeURIComponent(lift)+'.webm':null,centerX,centerY,pos:{...s.pos},custom:s.customPos,size:s.size,classic:s.assetRoot==='main',
+  const lift=mappedLift || (clips.length?clips[Math.floor(Math.random()*clips.length)]:
+    (s.assetRoot==='main'?'被鼠标拖拽悬空反馈':null));
+  return {peekUrl:peek?s.assetBase+encodeURIComponent(peek)+'.webm':null,lift,liftUrl:lift?s.assetBase+encodeURIComponent(lift)+'.webm':null,centerX,centerY,pos:{...s.pos},custom:s.customPos,size:s.size,classic:s.assetRoot==='main',
     src:s.assetBase+encodeURIComponent(idle)+'.webm'};
 }
 function reset(id,home,idle,dx,dy){
@@ -174,7 +174,10 @@ module.exports=function installGame({life,senderPet,busy}){
     }
     active.set(pet,{finish});
     try{
-      home=await evaluate(pet,prepare,id,idle);
+      const peek=actions.gamePeek?.source==='idle'?null:actions.gamePeek?.clip;
+      const lift=actions.lifted;
+      home=await evaluate(pet,prepare,id,idle,peek||null,
+        lift && (lift.source==='manual'||(lift.portable && lift.source!=='idle'))?lift.clip:null);
       if(done && home && !pet.isDestroyed()){
         await evaluate(pet,reset,id,home,idle,null,null);return;
       }
@@ -204,8 +207,8 @@ module.exports=function installGame({life,senderPet,busy}){
       if(done)return;
       const liftSrc=home.lift && home.classic
         ?pathToFileURL(path.join(require('./asset-base.cjs'),home.lift+'.webm')).href:home.liftUrl;
-      const peekSrc=home.classic?pathToFileURL(path.join(require('./asset-base.cjs'),'歪头偷看.webm')).href:null;
-      dock.webContents.send('game:init',{src,liftSrc,peekSrc,classicLift:home.classic && home.lift==='被鼠标拖拽悬空反馈',classic:home.classic && idle==='待机呼吸休闲',left:plan.left,height:plan.half*2,width:home.size*g.z});
+      const peekSrc=home.classic && peek?pathToFileURL(path.join(require('./asset-base.cjs'),peek+'.webm')).href:home.peekUrl;
+      dock.webContents.send('game:init',{src,liftSrc,peekSrc,classicPeek:home.classic && peek==='歪头偷看',classicLift:home.classic && home.lift==='被鼠标拖拽悬空反馈',classic:home.classic && idle==='待机呼吸休闲',left:plan.left,height:plan.half*2,width:home.size*g.z});
       // Illuminate the destination before the pet arrives. The dock is still click-through.
       dock.showInactive();
       const dx=plan.target-g.x;
@@ -229,3 +232,4 @@ module.exports=function installGame({life,senderPet,busy}){
   app.once('before-quit',()=>{for(const entry of active.values())void entry.finish();});
   return {active:pet=>active.has(pet)};
 };
+module.exports.prepare=prepare;

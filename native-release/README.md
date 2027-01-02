@@ -63,30 +63,107 @@
 
 为 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 增加丰富的桌面趣味交互能力。让桌宠能够感知鼠标、文件、窗口和消息，通过动作、表情、语言与真实桌面产生互动。保留原有角色与性格设置，支持用户自由搭配玩法和动作。
 
-## 本地交互 API · 2.2.0-beta.3
+## 安装 2.5.0-beta.5
 
-**默认关闭。** 新安装和从没有接口的旧版升级都不会启动监听。日常使用无需配置。手动开启后会记住选择，关闭设置窗口不影响运行。
+[下载 Windows ZIP](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.5.0-beta.5/dsh-pet-so1-interactions-2.5.0-beta.5-windows.zip) · [下载插件 TGZ](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.5.0-beta.5/dsh-pet-so1-interactions-2.5.0-beta.5.tgz) · [安装指南](START_HERE.md)
 
-1. 右键桌宠 → **趣味交互 → 交互设置 → 本地接口**，勾选「启用本地 API」。
-2. 看到正在监听后，点击「复制访问令牌」。只把令牌交给可信的本机程序，请勿截图或提交到仓库。
-3. 打开 Windows PowerShell，运行以下示例。它会读取剪贴板里的令牌，列出主角色动作并播放「歪头偷看」。如果角色没有这个动作，就播放清单中的第一个。
+Windows x64 · Python 3.10+ · 已验证 DSH 0.4.0-rc.2 和 dsh-pet 0.4.15。先确认原版桌宠可用。**老用户请先看下方备份步骤**，无需卸载旧版或重复安装。
+
+- **手动安装**　把 ZIP 完整解压到新文件夹，运行 `install-native.cmd`，核对配置后安装，从托盘退出并重启 DSH。TGZ 供手动加载插件使用，二选一即可。
+- **社区索引**　在支持自定义索引的 DSH 中添加 `https://raw.githubusercontent.com/so1lab/dsh-pet-so1-interactions/main/index.json`，搜索「守一」，确认版本号。
+- **一句话安装**　复制下面这句话给本机智能体。
+
+> 请按 https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md 安装或升级 SO1 2.5.0-beta.5，先检查兼容性并备份旧数据，保留我的角色、记忆、聊天、文件仓库和 QQ 配置。遇到个人定制版请先停下，不要覆盖。
+
+[交互工坊](#交互工坊) · [导入和分享玩法包](#玩法包) · [开发者接口](#开发者接口) · [老用户升级与恢复](#老用户升级与恢复)
+
+## 交互工坊
+
+**第一次试用**　右键要设置的桌宠，选 **趣味交互 → 交互设置 → 交互工坊**。先点「预览」，看看桌宠招手、说话、亮起星光，再停顿一下邀功。整个过程在本机完成，无需开启本地 API 或记忆增强。
+
+![交互工坊的演出步骤、触发条件与预览按钮](docs/workshop.png)
+
+### 从零做一个鼠标停留互动
+
+1. 点「新建」，给玩法起名，触发方式选「鼠标停留」。也可以在「组合演出」中选一个模板，点「转入工坊」。
+2. 展开第一步，动作选「停留招手」，气泡填“嘿，我在这儿！”，特效选「星光」。同步延迟填 180 毫秒，让桌宠先抬手再说话。
+3. 点「＋ 等待」填 350 毫秒，再加一步「完成邀功」。步骤按顺序执行，同一步的动作、气泡和特效可以同时出现。拖动左侧手柄或用上下箭头排序。
+4. 点「动作预检」。点击结果可以直接编辑对应步骤。若出现「待机替代」，可改选其他动作，或去「动作搭配」绑定当前角色的素材。预检不会播放视频，请再点「预览」检查实际节奏。
+5. 确认「玩法管理 → 停留招手」已开启，勾选「自动触发」并点「保存玩法」。等桌宠空闲后，把鼠标移到她身上停留约 1.2 秒。关闭设置后仍然有效。取消勾选并保存即可恢复默认互动。
+
+| 触发方式 | 如何测试 |
+| --- | --- |
+| 只手动播放 | 在工坊选中玩法并点「预览」 |
+| 鼠标停留、摸摸头、窗口靠近 | 在「玩法管理」打开对应开关，再停留、左右揉头或把普通窗口边缘移到桌宠旁 |
+| 电脑空闲 | 开启「自主互动 → 开启自主生活」，停止操作直到达到空闲阈值。每轮空闲最多触发一次 |
+
+**保存了却没触发？** 检查自动触发、时段、冷却和安静模式。每个角色的同一事件只能启用一个玩法，即使时段不同也要先停用旧规则。桌宠忙碌时会跳过当次自动互动。每个角色最多保存 32 套，每套最多 20 步，显式时长预算为 55 秒。
+
+## 玩法包
+
+**试试别人做的互动**　[下载「摸头后偷偷开心」](https://raw.githubusercontent.com/so1lab/dsh-pet-so1-interactions/v2.5.0-beta.5/docs/headpat.so1.json)。若浏览器显示文本，按 Ctrl+S 保存为 `headpat.so1.json`。Windows ZIP 内的 `docs` 目录也有同一份示例。
+
+- **导入**　点「导入玩法包」，选中 JSON 文件。工坊会按当前角色重新匹配动作并显示预检结果。检查台词和替代动作，预览满意后保存。导入只生成新草稿，同名玩法不会被覆盖，自动触发默认关闭。
+- **分享**　选中自己的玩法，点「导出玩法包」。一个文件保存一套玩法，包含名称、触发条件、冷却、时段、步骤和台词。分享前请检查私人内容。视频、角色映射、记忆、访问令牌和启用状态不会随包导出。
+- **给程序调用**　点「复制 JSON」得到 `/sequence` 的请求正文。它只包含步骤，不能作为玩法包导入。反过来，完整玩法包也不能直接发给 `/sequence`。
+
+玩法包 v1 采用 UTF-8 JSON，最大 64 KiB。[查看示例源码](docs/headpat.so1.json) · [JSON Schema](docs/workshop.schema.json) · [玩法包字段和校验规则](docs/DEVELOPER_GUIDE.md#玩法包与预检)
+
+## 组合演出
+
+右键当前桌宠，进入 **趣味交互 → 交互设置 → 组合演出**。选「完成邀功」「偷偷观察」或「魔法问候」，点击「播放演出」。可以替换出场和主动作，编辑台词，选择星光、光环、爱心，调整气泡与特效的延迟。选择「先走到中央，结束后返回」可预览往返移动。
+
+- 同一段演出连续占用桌宠。主动作真正出画后才开始计时，气泡和特效可同时出现。
+- 点击「停止」、拖动桌宠或关闭设置窗口即可打断。打断后不会抢回桌宠或强制返回原位。
+- 预览在本机运行，无需启用 API。草稿不自动保存，点「复制 JSON」可以保留配置，供外部程序调用。复制内容包含你填写的台词，不含令牌。
+- 新增 `GET /capabilities` 和 `POST /sequence`。原有六个接口继续可用，接口仍然默认关闭。[组合请求示例](docs/LOCAL_API.md#组合演出)
+
+## 角色通用化
+
+右键**想要设置的那只桌宠**，进入「趣味交互 → 交互设置 → 动作搭配」。现在有 24 项可选动作，新增游戏探头、被提起和被弹飞。每个角色单独保存搭配，原来手动指定且仍存在的动作优先使用。
+
+- **自动搭配**会读取 dsh-pet 提供的本角色动作池，并按中英文动作名匹配。比如移动优先使用原生移动池，抓取可使用拖拽动作。匹配过程在本地完成，不上传视频。
+- **缺少素材**时先找相近动作。例如缺少扫尾可用推物，缺少接件可用点头。仍无匹配时，交付和整理采用待机配合位移、图标等效果。鼠标和窗口互动缺少素材时不反复重播待机，可以单独设置台词。
+- **选错动作**时先点「预览」，再从下拉菜单选自己的视频并保存。单项选回「自动」即可恢复自动匹配。「恢复默认搭配」会同时重置动作和台词，保存后生效。
+- **制作角色**时请用原版动作配置登记 WebM。推荐填写 idle、moves.actions、clicks、drag、impacts 动作池。也可使用有含义的名称，例如「招手」「接住」「推箱」「探头」或 wave、catch、push、peek。文件名匹配无法判断实际画面，请以预览为准。
+
+原版专属动作沿用原来的关键帧。第三方动作使用通用节奏，移动跟随视频播放进度。需要角色提供可解码的素材和有效的 dsh-pet 配置。无可用动作时不启用拖放。此版适配 Windows dsh-pet 0.4.15，本地 API 仍默认关闭且只控制主角色。
+
+## 开发者接口
+
+本地 API **默认关闭**，仅控制主角色。普通用户使用工坊无需开启。开发者可以让 IDE、下载器或本机智能体监听任务完成事件，交给 SO1 播放庆祝动作。接口不会替应用执行命令、整理文件或发送 QQ 消息。
+
+### 三步跑通一次演出
+
+1. 右键桌宠 → 趣味交互 → 交互设置 → 本地接口，勾选「启用本地 API」。看到正在监听后，点击「复制访问令牌」。只交给可信的本机程序，请勿写入源码、日志或分享截图。
+2. 在 Windows PowerShell 运行下面的示例。它会读取并清空剪贴板中的令牌，查询当前角色，预检动作，再提交演出。令牌失效时回到设置页重新复制。
+3. 按返回的任务 ID 查询结果。HTTP 202 表示进入调度，`recent` 中对应任务的 `result` 为 `completed` 才算演完。
 
 ```powershell
 $base = 'http://127.0.0.1:18990'
 $headers = @{ Authorization = 'Bearer ' + (Get-Clipboard -Raw).Trim() }
 Set-Clipboard -Value ' '
-$clips = (Invoke-RestMethod "$base/actions" -Headers $headers).actions
-if (!$clips) { throw '请等待桌宠加载完成后再试' }
-$clips
-$name = if ($clips -contains '歪头偷看.webm') { '歪头偷看.webm' } else { $clips[0] }
-$json = @{ animation = $name; loop = $false } | ConvertTo-Json
-$job = Invoke-RestMethod "$base/play" -Method Post -Headers $headers -ContentType 'application/json' -Body ([Text.Encoding]::UTF8.GetBytes($json))
+$cap = Invoke-RestMethod "$base/capabilities" -Headers $headers
+$cap.roles
+$json = '{"sequence":[{"parallel":[{"action":"celebrate","durationMs":2200},{"say":"构建通过啦！","delayMs":200,"durationMs":1600},{"effect":"sparkle","delayMs":200}]}]}'
+$request = @{ Method = 'Post'; Headers = $headers; ContentType = 'application/json'; Body = [Text.Encoding]::UTF8.GetBytes($json) }
+$check = Invoke-RestMethod "$base/preflight" @request
+$check.items
+if (!$check.compatible -or !$check.apiFits) { throw '请修正步骤或缩短请求后重试' }
+$job = Invoke-RestMethod "$base/sequence" @request
 $job.id
-Invoke-RestMethod "$base/status" -Headers $headers | ConvertTo-Json -Depth 5
+Start-Sleep -Seconds 3
+$state = Invoke-RestMethod "$base/status" -Headers $headers
+$state.recent | Where-Object { $_.id -eq $job.id }
 ```
+
+若任务仍在 `active` 或 `queue`，稍后再次查询 `/status`。预检的 `warnings` 表示有替代动作，可根据 `items` 中的 `source` 和 `clip` 决定是否继续。实际请求使用 UTF-8 JSON，执行正文最多 4096 字节，预检最多 65536 字节。所有请求都使用 `Authorization: Bearer <令牌>`。
 
 | 接口 | 用途 | JSON 请求示例 |
 | --- | --- | --- |
+| `GET /capabilities` | 获取动作键、可用特效及步骤上限 | 无正文 |
+| `POST /preflight` | 逐步检查动作、冲突和字节数，不执行 | `{"sequence":[{"action":"celebrate"}]}` |
+| `POST /sequence` | 按顺序执行多步演出 | `{"sequence":[{"action":"think"},{"wait":300},{"action":"celebrate"}]}` |
 | `GET /actions` | 获取主角色可用的 WebM 动作 | 无正文 |
 | `POST /play` | 点播清单中的动作，支持循环 | `{"animation":"歪头偷看.webm","loop":false}` |
 | `POST /move` | 移动到虚拟桌面的相对位置，坐标范围 0 至 1 | `{"x":0.7,"y":0.6,"durationMs":1300}` |
@@ -98,19 +175,7 @@ Invoke-RestMethod "$base/status" -Headers $headers | ConvertTo-Json -Depth 5
 
 只监听本机 `127.0.0.1:18990`，不接受任意文件路径或网址。关闭接口会停止监听并取消接口任务。令牌泄露时请在设置中重置。
 
-**[查看完整 API 文档、Python 和 PowerShell 示例、错误码与排查方法](docs/LOCAL_API.md)**
-
-## 安装 2.2.0-beta.3
-
-[下载 Windows ZIP](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.2.0-beta.3/dsh-pet-so1-interactions-2.2.0-beta.3-windows.zip) · [下载插件 TGZ](https://github.com/so1lab/dsh-pet-so1-interactions/releases/download/v2.2.0-beta.3/dsh-pet-so1-interactions-2.2.0-beta.3.tgz) · [安装指南](START_HERE.md)
-
-Windows x64 · Python 3.10+ · 已验证 DSH 0.4.0-rc.2 和 dsh-pet 0.4.15。先确认原版桌宠可用。**老用户请先看下方备份步骤**，无需卸载旧版或重复安装。
-
-- **手动安装**　把 ZIP 完整解压到新文件夹，运行 `install-native.cmd`，核对配置后安装，从托盘退出并重启 DSH。TGZ 供手动加载插件使用，二选一即可。
-- **社区索引**　在支持自定义索引的 DSH 中添加 `https://raw.githubusercontent.com/so1lab/dsh-pet-so1-interactions/main/index.json`，搜索「守一」，确认版本号。
-- **一句话安装**　复制下面这句话给本机智能体。
-
-> 请按 https://github.com/so1lab/dsh-pet-so1-interactions/blob/main/START_HERE.md 安装或升级 SO1 2.2.0-beta.3，先检查兼容性并备份旧数据，保留我的角色、记忆、聊天、文件仓库和 QQ 配置。遇到个人定制版请先停下，不要覆盖。
+[开发者设计指南](docs/DEVELOPER_GUIDE.md) · **[查看完整 API 文档、Python 和 PowerShell 示例、错误码与排查方法](docs/LOCAL_API.md)**
 
 ## 记忆增强与旧版兼容
 

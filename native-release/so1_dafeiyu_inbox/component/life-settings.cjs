@@ -2,8 +2,8 @@ const {BrowserWindow,ipcMain}=require('electron');
 const path=require('node:path');
 const presentWindow=require('./present-window.cjs');
 
-module.exports=function lifeSettings({life,senderPet,pets,host,interactions,api}){
-  const panels=new Map();
+module.exports=function lifeSettings({life,senderPet,pets,host,interactions,api,busy,config,save,showRecommendation}){
+  const panels=new Map(),previews=new Map();
   ipcMain.on('inbox:life-settings-open',event=>{
     const pet=senderPet(event);
     const id=pet && [...pets].find(([,window])=>window===pet)?.[0];
@@ -11,14 +11,14 @@ module.exports=function lifeSettings({life,senderPet,pets,host,interactions,api}
     const older=panels.get(id);
     if(older && !older.isDestroyed()){presentWindow(older);return;}
     const win=new BrowserWindow({
-      title:'趣味交互 · 交互设置',width:620,height:675,minWidth:420,minHeight:440,
-      show:false,autoHideMenuBar:true,backgroundColor:'#f5f7fb',
+      title:'SO1 · 交互设置',icon:path.join(__dirname,'so1-logo.png'),width:852,height:770,minWidth:420,minHeight:440,
+      show:false,autoHideMenuBar:true,backgroundColor:'#ffffff',
       webPreferences:{preload:path.join(__dirname,'life-settings-preload.js'),sandbox:true,contextIsolation:true,nodeIntegration:false}
     });
     panels.set(id,win);win.setMenu(null);
     win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
     win.webContents.on('will-navigate',e=>e.preventDefault());
-    win.on('closed',()=>{if(panels.get(id)===win)panels.delete(id);});
+    win.on('closed',()=>{if(panels.get(id)===win){panels.delete(id);previews.get(id)?.abort();}});
     presentWindow(win);
     void win.loadFile(path.join(__dirname,'life-settings.html')).catch(error=>{
       console.warn('[inbox] 交互设置加载失败',error.message);
@@ -27,6 +27,55 @@ module.exports=function lifeSettings({life,senderPet,pets,host,interactions,api}
   });
   const panelId=e=>e.senderFrame===e.sender.mainFrame &&
     [...panels].find(([,win])=>!win.isDestroyed() && win.webContents===e.sender)?.[0];
+  ipcMain.on('inbox:settings-recommendation',e=>{
+    if(panelId(e))showRecommendation();
+  });
+  const workshop=require('./workshop.cjs').create({
+    config,save,sync:interactions.sync,
+    driver:id=>require('./api-pet.cjs')({pets,life,interactions,busy},id)
+  });
+  ipcMain.handle('inbox:workshop', async(e,op,input)=>{
+    const id=panelId(e);
+    if(!id)return {error:'unavailable'};
+    try{
+      if(['inspect','import','export'].includes(op)){
+        const driver=require('./api-pet.cjs')({pets,life,interactions,busy},id);
+        return await require('./workshop-pack.cjs').handle(op,input,driver,panels.get(id),require('electron').dialog);
+      }
+      if(op==='list')return {rows:workshop.list(id)};
+      if(op==='stop'){workshop.stop(id);return {ok:true};}
+      return workshop.write(id,op,input);
+    }catch(error){return {error:error.message};}
+  });
+  ipcMain.on('inbox:workshop-trigger',(e,event)=>{
+    const pet=senderPet(e);
+    if(!pet)return;
+    const id=[...pets].find(([,p])=>p===pet)?.[0];
+    if(id && !previews.has(id))void workshop.fire(id,event).catch(()=>{});
+  });
+  // A local preview never starts a listener and cannot cancel another client's jobs.
+  ipcMain.handle('inbox:scene-preview',async(e,operation,sequence)=>{
+    const id=panelId(e);
+    if(!id)return 'unavailable';
+    if(operation==='stop'){previews.get(id)?.abort();return 'stopped';}
+    if(previews.has(id))return 'busy';
+    const controller=new AbortController();
+    try{
+      const driver=require('./api-pet.cjs')({pets,life,interactions,busy},id);
+      const job=require('./local-api.cjs').parse('sequence',{sequence},driver.clips(),driver.roles());
+      if(operation==='copy'){
+        const payload=JSON.stringify({sequence});
+        if(Buffer.byteLength(payload)>4096)return 'api_limit';
+        require('electron').clipboard.writeText(payload);
+        return 'copied';
+      }
+      if(operation!=='play' || !driver.ready())return 'busy';
+      previews.set(id,controller);
+      const result=await driver.run(job,controller.signal);
+      return controller.signal.aborted?'stopped':result;
+    }catch{return 'failed';}
+    finally{if(previews.get(id)===controller)previews.delete(id);}
+  });
   ipcMain.handle('inbox:api-settings',(e,action)=>panelId(e)?api(action):null);
   ipcMain.handle('inbox:memory-settings',async(e,action,arg)=>{
     const id=panelId(e);

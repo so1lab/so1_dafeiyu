@@ -42,18 +42,23 @@ function perform(clip,direction){
   else s.playOnce(clip);
 }
 // Hold the last smile while Explorer closes, then hand control to the return run.
-function celebrate(clip, timeoutMs){
+function celebrate(clip, timeoutMs, portable=false){
   const s=sprites[0];
   s.stopMove();
   s.stopThrow();
   const video=s.front===0?s.videoB:s.videoA;
   s.playOnce(clip);
   return new Promise(resolve=>{
-    const timer=setTimeout(()=>resolve(false),timeoutMs);
-    video.onended=()=>{clearTimeout(timer);resolve(s.anim===clip && video.ended);};
+    const finish=ok=>{clearInterval(check);clearTimeout(timer);resolve(ok);};
+    const timer=setTimeout(()=>finish(false),timeoutMs);
+    const check=portable?setInterval(()=>{
+      if(s.dragState.active || s.anim!==clip || video.error)finish(false);
+      else if(!s.pending && video.currentTime>=1.35)finish(true);
+    },70):null;
+    video.onended=()=>finish(s.anim===clip && video.ended);
   });
 }
-function noticeFile(clip,timeoutMs,id,speech=null){
+function noticeFile(clip,timeoutMs,id,speech=null,portable=false){
   const s=sprites[0];s.stopMove();s.stopThrow();
   const video=s.front===0?s.videoB:s.videoA;
   s.playOnce(clip);
@@ -75,6 +80,8 @@ function noticeFile(clip,timeoutMs,id,speech=null){
         s.showWhisper(line,undefined,undefined,4800,false);
         if(s.fishDesktopEpisodeId)s.fishLife?.fact('desktop.dialogue',{episodeId:s.fishDesktopEpisodeId,clip,line});
       }
+      if(portable && !s.pending && s.anim===clip && video===(s.front===0?s.videoA:s.videoB) &&
+         elapsed>=(speech?1800:850)){finish(true);return;}
       frame=requestAnimationFrame(guard);
     };
     frame=requestAnimationFrame(guard);
@@ -83,7 +90,7 @@ function noticeFile(clip,timeoutMs,id,speech=null){
   });
 }
 // Use the clip's playback clock: loading the video must not launch the file early.
-function throwCue(clip,releaseMs){
+function throwCue(clip,releaseMs,portable=false){
   const s=sprites[0], video=s.front===0?s.videoB:s.videoA;
   s.stopMove();s.stopThrow();s.playOnce(clip);
   video.onended=()=>{}; // Hold the final pose while Explorer closes.
@@ -91,9 +98,13 @@ function throwCue(clip,releaseMs){
     const deadline=performance.now()+4500;
     function tick(){
       if(performance.now()>deadline)return reject(Error('投放素材未就绪'));
-      if(video.classList.contains('is-front') && video.currentTime*1000>=releaseMs){
+      if(video.classList.contains('is-front') && (portable?(video.ended || video.currentTime>=Math.min(.45,video.duration*.45||.45)):video.currentTime*1000>=releaseMs)){
         const r=video.getBoundingClientRect(),card=document.getElementById('inbox-parcel-card');
-        if(card){
+        if(card && portable){
+          const hit=s.hit.getBoundingClientRect();
+          Object.assign(card.style,{width:'24px',height:'18px',left:(hit.x+hit.width/2-12)+'px',top:(hit.y+hit.height/2-9)+'px'});
+          card.hidden=false;
+        }else if(card){
           // Match the last painted paper on frame 17, including mirror and letterboxing.
           const width=Math.min(r.width,r.height*16/9),height=width*9/16;
           card.style.width=(width*.093)+'px';
@@ -144,12 +155,14 @@ async function travel(dx,dy,direction,walk,stride,desktop=null){
       const video=s.front===0?s.videoA:s.videoB;
       if(s.pending || !video.src.endsWith(encodeURIComponent(walk.clip)+'.webm') || video.readyState<2)continue;
       if(video.paused)await video.play();
-      const current=phaseAt(video.currentTime);
+      // Other pets can use long or variable-rate walk loops. Advance by decoded media time.
+      const current=walk.portable?video.currentTime:phaseAt(video.currentTime);
       if(last!==null){
-        const delta=current>=last?current-last:1-last+current;
+        const cycle=walk.portable?(Number.isFinite(video.duration)?video.duration:last):1;
+        const delta=current>=last?current-last:cycle-last+current;
         if(delta>0){
           lastTick=performance.now();
-          progress=Math.min(distance,progress+stride*delta);
+          progress=Math.min(distance,progress+stride*(walk.portable?Math.min(delta,.125):delta));
           s.sendBounds(from.x+dx*progress/distance,from.y+dy*progress/distance);
         }
       }
@@ -179,6 +192,7 @@ function attach(label){
   document.body.append(card);
 }
 function strideFor(g,walk=actions.walk){
+  if(walk.portable)return walk.pixelsPerSecond;
   return Math.min(g.w*walk.strideRatio,walk.pixelsPerSecond*(walk.phase.length-1)/24);
 }
 async function release(x,y,duration){
@@ -197,7 +211,7 @@ async function approach(pet,point,confirm,walk=require("./interactions.cjs").act
   if(point.x+side*(gap+g.w/2)<area.x || point.x+side*(gap+g.w/2)>area.x+area.width)side=-side;
   const dx=point.x+side*gap-g.x,dy=point.y-g.w*.09-g.y;
   const stride=strideFor(g,walk);
-  const duration=Math.hypot(dx,dy)/stride*(walk.phase.length-1)/24*1000;
+  const duration=Math.hypot(dx,dy)/stride*(walk.portable?1:(walk.phase.length-1)/24)*1000;
   let timer,check;
   if(confirm)timer=setTimeout(()=>{check=confirm();},Math.max(0,duration-550));
   try{
@@ -235,7 +249,7 @@ module.exports=async function archive(pet,groups,onArrive,allFiled=true,journey=
         throw Error('目标文件夹的位置已变化');
       p=check;
       await evaluate(pet,attach,name);
-      await evaluate(pet,throwCue,actions.place.clip,actions.place.releaseMs);
+      await evaluate(pet,throwCue,actions.place.clip,actions.place.releaseMs,!!actions.place.portable);
       const b=pet.getContentBounds(),z=pet.webContents.getZoomFactor();
       await evaluate(pet,release,(p.x-b.x)/z,(p.y-b.y)/z,actions.place.flightMs);
       const receipt=onArrive?.(pet,group);
@@ -260,11 +274,11 @@ module.exports=async function archive(pet,groups,onArrive,allFiled=true,journey=
     const here=await geometry(pet);
     const dx=origin.x-here.x,dy=origin.y-here.y;
     if(Math.hypot(dx,dy)>3){
-      await evaluate(pet,travel,dx/here.z,dy/here.z,dx<0?'left':'right',actions.walk,strideFor(here)/here.z);
+      await evaluate(pet,travel,dx/here.z,dy/here.z,dx<0?'left':'right',actions.walk,strideFor(here,actions.walk)/here.z);
     }
     const landed=await geometry(pet);
     if(allDelivered && groups.length && Math.hypot(landed.x-origin.x,landed.y-origin.y)<=4){
-      journeyCompleted=await evaluate(pet,celebrate,actions.celebrate.clip,actions.celebrate.timeoutMs)===true;
+      journeyCompleted=await evaluate(pet,celebrate,actions.celebrate.clip,actions.celebrate.timeoutMs,!!actions.celebrate.portable)===true;
     }
     if(!pet.isDestroyed())await evaluate(pet,perform,actions.idle.clip,null);
   }
@@ -296,7 +310,7 @@ module.exports.reactToFile=async function(pet,{token,alive=()=>true,episodeId=nu
   if(!accepted)throw Error('桌宠正在处理其它操作');
   try {
     if(!valid())throw Error('发现文件动作已取消');
-    const noticed=await evaluate(pet,noticeFile,actions.desktopDiscover.clip,actions.desktopDiscover.timeoutMs,token);
+    const noticed=await evaluate(pet,noticeFile,actions.desktopDiscover.clip,actions.desktopDiscover.timeoutMs,token,null,!!actions.desktopDiscover.portable);
     if(!noticed || !valid())throw Error('发现文件动作未完整播放');
   } finally {
     if(!pet.isDestroyed())await evaluate(pet,function(id){
@@ -346,7 +360,7 @@ module.exports.visitFile=async function(pet,file,{point,token,alive=()=>true,pre
     if(invalid || changed(final))throw unavailable();
     if(!valid())throw Error('靠近已取消');
     const playWithLine=(action,key)=>evaluate(pet,noticeFile,action.clip,action.timeoutMs,token,
-      {key,from:action.speechAtMs,until:action.speechUntilMs});
+      {key,from:action.speechAtMs,until:action.speechUntilMs},!!action.portable);
     const peeked=await playWithLine(actions.desktopPeek,'peek');
     if(!peeked)throw Error('偷偷看文件动作未完整播放');
     if(!valid() || invalid)throw Error('文件图标已移动、隐藏或不可见');
